@@ -66,7 +66,8 @@ let refreshTimer;
 document.addEventListener('fitwerz:filtered', e => {
   if (seenGrid && e.detail.length) rise(e.detail);
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(() => ScrollTrigger.refresh(), 120);
+  // "safe" refresh waits for scrolling to stop: a plain one cancels the smooth scroll to the collection
+  refreshTimer = setTimeout(() => ScrollTrigger.refresh(true), 120);
 });
 
 /* 6. lifestyle photo: slow zoom and drift */

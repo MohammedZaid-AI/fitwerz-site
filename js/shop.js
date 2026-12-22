@@ -2,7 +2,7 @@
    Bag, saved items and orders stay in localStorage. The only network call is the AI fit chat (api/fit). */
 (() => {
 'use strict';
-const { tagline, products, sizes, sizeChart, colors, contact } = window.FITWERZ;
+const { tagline, products, sizes, sizeChart, colors, contact, fabrics } = window.FITWERZ;
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const byId = id => products.find(p => p.id === id);
@@ -86,6 +86,7 @@ function updateCounts() {
 const grid = $('#grid');
 let category = 'All';
 let matchId = null;
+let fabric = null; // set by the fabric section; combines with the tabs, search and sort
 
 const swatches = p => {
   const names = Object.keys(p.images);
@@ -133,7 +134,7 @@ function applyFilters() {
   const shown = [], added = [];
   order.forEach(p => {
     const el = cards.get(p.id);
-    const show = (category === 'All' || category === p.category) && matches(p, query);
+    const show = (category === 'All' || category === p.category) && (!fabric || p.fabric.includes(fabric)) && matches(p, query);
     if (show && el.hidden) added.push(el);
     el.hidden = !show;
     grid.append(el);
@@ -144,14 +145,46 @@ function applyFilters() {
   });
   $$('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.category === category));
   $('#empty').hidden = shown.length > 0;
-  $('#result-info').textContent = `${shown.length} proposed ${shown.length === 1 ? 'product' : 'products'}${query ? ` matching “${query}”` : ''}`;
+  $('#result-info').textContent = `${shown.length} ${shown.length === 1 ? 'product' : 'products'}${query ? ` matching “${query}”` : ''}`;
+  $('#fabric-chip').hidden = !fabric;
+  $('#fabric-chip b').textContent = fabric ? fabrics[fabric] : '';
+  $('#empty-text').textContent = fabric ? `Nothing in ${fabrics[fabric]}${category === 'All' ? '' : ` under ${category}`}${query ? ` matching “${query}”` : ''} yet.` : 'Try a style, fabric or colour.';
   document.dispatchEvent(new CustomEvent('fitwerz:filtered', { detail: added }));
 }
-function setCategory(value) {
+function setCategory(value, keepFabric) {
   category = value;
+  if (!keepFabric) fabric = null;
   matchId = null;
   $('#search').value = '';
   applyFilters();
+}
+
+/* ---------- fabric filter ---------- */
+const title = $('#collection-title');
+title.tabIndex = -1;
+const toTitle = () => { scrollToId('collection-title'); title.focus({ preventScroll: true }); };
+let flashTimer;
+// outline the matches once the heading has arrived, so it is not over before the shopper sees it
+function flash() {
+  clearTimeout(flashTimer);
+  $$('.flash', grid).forEach(el => el.classList.remove('flash'));
+  const shown = $$('.card:not([hidden]) .card-in', grid), started = Date.now();
+  const wait = () => {
+    const arrived = Math.abs(title.getBoundingClientRect().top - parseFloat(getComputedStyle(title).scrollMarginTop)) < 4;
+    if (!arrived && Date.now() - started < 1500) { flashTimer = setTimeout(wait, 80); return; }
+    shown.forEach(el => el.classList.add('flash'));
+    flashTimer = setTimeout(() => shown.forEach(el => el.classList.remove('flash')), 2200);
+  };
+  wait();
+}
+function showFabric(key) {
+  category = 'All';
+  matchId = null;
+  fabric = key;
+  $('#search').value = '';
+  applyFilters();
+  toTitle();
+  flash();
 }
 
 /* ---------- product popup ---------- */
@@ -554,9 +587,10 @@ const actions = {
   privacy: openPrivacy,
   clear: clearData,
   shop: () => { closeAll(); scrollToId('collection'); },
+  'clear-filters': () => { setCategory('All'); toTitle(); },
   recommend: () => {
     if (!match && !profile) return openFit();
-    category = 'All'; $('#search').value = ''; matchId = match ? match.id : recommend(profile).id;
+    category = 'All'; fabric = null; $('#search').value = ''; matchId = match ? match.id : recommend(profile).id;
     applyFilters();
     toast('Your match is shown first');
   }
@@ -567,11 +601,11 @@ document.addEventListener('click', e => {
   if (!el) return;
   const d = el.dataset;
   if ('close' in d) el.closest('dialog').close();
-  else if (d.category) { setCategory(d.category); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
+  else if (d.category) { setCategory(d.category, el.matches('.tab')); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
   else if (d.product) openProduct(d.product, d.size, d.vest, d.color);
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
-  else if (d.search) { setCategory('All'); $('#search').value = d.search; applyFilters(); scrollToId('collection'); }
+  else if (d.fabric) showFabric(d.fabric);
   else if (d.qty) { const i = +d.qty; bag[i].qty += +d.delta; if (bag[i].qty < 1) bag.splice(i, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.remove) { bag.splice(+d.remove, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.chat) send(d.chat);

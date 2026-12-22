@@ -145,9 +145,10 @@ html,body{background:#ffffff;margin:0}
       </select>
     </div>
   </div>
+  <div class="filter-chip" id="fabric-chip" hidden><span>Showing <b></b></span><button type="button" data-act="clear-filters" aria-label="Clear fabric filter">Clear</button></div>
   <p class="result-info" id="result-info" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" hidden><h3>No matches found</h3><p>Try a style, fabric or colour.</p><button class="btn outline" data-category="All">Clear filters</button></div>
+  <div class="empty" id="empty" hidden><h3>No matches found</h3><p id="empty-text">Try a style, fabric or colour.</p><button type="button" class="btn outline" data-act="clear-filters">Show all</button></div>
 </section>
 
 <section class="section fit" id="fit" aria-labelledby="fit-title">
@@ -188,9 +189,9 @@ html,body{background:#ffffff;margin:0}
     <p class="muted">Compare the proposed fabrics. Close-ups are illustrative.</p>
   </div></div>
   <div class="fabric-grid">
-    <article><img src="assets/img/fabric-cotton.webp" width="640" height="327" loading="lazy" alt=""><h3>Combed cotton</h3><p>Soft, familiar and absorbent. An everyday staple for a classic feel.</p><button class="text-btn" data-search="cotton">Explore cotton</button></article>
-    <article><img src="assets/img/fabric-stretch.webp" width="550" height="280" loading="lazy" alt=""><h3>Cotton stretch</h3><p>Cotton with added elastane for a close fit that moves with you.</p><button class="text-btn" data-search="stretch">Explore stretch</button></article>
-    <article><img src="assets/img/fabric-modal.webp" width="600" height="310" loading="lazy" alt=""><h3>Modal blend</h3><p>A smooth, drapey feel for those who prefer a lighter touch.</p><button class="text-btn" data-search="modal">Explore modal</button></article>
+    <article><img src="assets/img/fabric-cotton.webp" width="640" height="327" loading="lazy" alt=""><h3>Combed cotton</h3><p>Soft, familiar and absorbent. An everyday staple for a classic feel.</p><button class="text-btn" data-fabric="cotton">Explore cotton</button></article>
+    <article><img src="assets/img/fabric-stretch.webp" width="550" height="280" loading="lazy" alt=""><h3>Cotton stretch</h3><p>Cotton with added elastane for a close fit that moves with you.</p><button class="text-btn" data-fabric="stretch">Explore stretch</button></article>
+    <article><img src="assets/img/fabric-modal.webp" width="600" height="310" loading="lazy" alt=""><h3>Modal blend</h3><p>A smooth, drapey feel for those who prefer a lighter touch.</p><button class="text-btn" data-fabric="modal">Explore modal</button></article>
   </div>
   <dl class="stats">
     <div><dt>Trunk colours</dt><dd data-count="4">4</dd></div>
