@@ -1,0 +1,11 @@
+{
+  "name": "fitwerz-site",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node dev-server.mjs"
+  }
+}

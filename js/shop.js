@@ -1,0 +1,588 @@
+/* Shop: collection, product popup, fit finder, bag, saved, demo checkout and guide.
+   Bag, saved items and orders stay in localStorage. The only network call is the AI fit chat (api/fit). */
+(() => {
+'use strict';
+const { tagline, products, sizes, sizeChart, colors, contact } = window.FITWERZ;
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const byId = id => products.find(p => p.id === id);
+const money = n => '₹' + n.toLocaleString('en-IN');
+const img = (p, color) => `assets/img/${p.images[color || Object.keys(p.images)[0]]}.webp`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.5c0 4-8.8 10-8.8 10S3.2 12.5 3.2 8.5a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/></svg>';
+
+/* ---------- storage (stored data is untrusted: validate on read) ---------- */
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem('fitwerz-' + key)) ?? fallback; } catch { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem('fitwerz-' + key, JSON.stringify(value)); } catch {} };
+const list = v => Array.isArray(v) ? v : [];
+const validLine = x => x && byId(x.id) && Number.isInteger(x.qty) && x.qty > 0 && byId(x.id).images[x.color] && typeof x.size === 'string';
+let bag = list(read('bag', [])).filter(validLine);
+let saved = list(read('saved', [])).filter(byId);
+let orders = list(read('orders', [])).filter(o => o && Array.isArray(o.items) && o.items.every(validLine) && Number.isFinite(o.total));
+let profile = read('profile', null);
+if (!profile || typeof profile.category !== 'string' || !Number.isFinite(profile.measure)) profile = null;
+let match = read('match', null); // last recommendation, from the chat or the quick form
+if (!match || !byId(match.id) || !sizes.includes(match.size)) match = null;
+const saveMatch = (id, size) => { match = size ? { id, size } : null; write('match', match); profileNote(); };
+
+/* ---------- small UI helpers ---------- */
+let toastTimer;
+function toast(message) {
+  const t = $('#toast');
+  // a modal dialog paints above the page, so the toast has to live inside it
+  ($('dialog[open]') || document.body).append(t);
+  t.textContent = message;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+let returnTo = null;
+function openDialog(d) {
+  const open = $('dialog[open]');
+  if (!open) returnTo = document.activeElement;
+  if (open && open !== d) open.close();
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
+}
+$$('dialog').forEach(d => {
+  d.addEventListener('close', () => {
+    if ($('dialog[open]')) return;
+    document.body.append($('#toast'));
+    if (returnTo && returnTo.isConnected) returnTo.focus({ preventScroll: true });
+  });
+  // click on the backdrop closes
+  let downOutside = false;
+  const outside = e => { const r = d.getBoundingClientRect(); return e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+  d.addEventListener('pointerdown', e => { downOutside = outside(e); });
+  d.addEventListener('click', e => { if (downOutside && outside(e)) d.close(); });
+});
+const closeAll = () => $$('dialog[open]').forEach(d => d.close());
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+}
+function updateCounts() {
+  const set = (el, n) => { el.textContent = n; el.hidden = !n; };
+  set($('#bag-count'), bag.reduce((s, x) => s + x.qty, 0));
+  set($('#saved-count'), saved.length);
+}
+
+/* ---------- collection (cards are built once, then filtered and reordered) ---------- */
+const grid = $('#grid');
+let category = 'All';
+let matchId = null;
+
+const swatches = p => {
+  const names = Object.keys(p.images);
+  return names.map(c => `<span class="swatch" title="${c}" style="background:${colors[c]}"></span>`).join('') +
+    `<span>${names.length > 1 ? names.length + ' colours' : names[0]}</span>`;
+};
+const cards = new Map(products.map(p => {
+  const el = document.createElement('article');
+  el.className = 'card';
+  el.innerHTML = `<div class="card-in">
+    <div class="card-media">
+      <button data-product="${p.id}" aria-label="View ${p.name}"><img src="${img(p)}" loading="lazy" width="880" height="733" alt="${p.name}"></button>
+      <span class="badge">${p.badge}</span>
+      <span class="corner" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <button class="heart" data-save="${p.id}">${HEART}</button>
+    <h3><button data-product="${p.id}">${p.name}</button></h3>
+    <p class="card-meta">${p.material} &middot; ${p.category}</p>
+    <div class="swatches">${swatches(p)}</div>
+    <div class="card-end"><span class="price">${money(p.price)}</span><button class="quick" data-product="${p.id}">Select size</button></div>
+  </div>`;
+  grid.append(el);
+  return [p.id, el];
+}));
+
+function syncHearts() {
+  cards.forEach((el, id) => {
+    const on = saved.includes(id), b = $('.heart', el);
+    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-label', (on ? 'Remove saved ' : 'Save ') + byId(id).name);
+  });
+}
+const synonyms = { boxer: 'trunk', boxers: 'trunk', banian: 'vest', banyan: 'vest', singlet: 'vest', underpants: 'brief', gift: 'gift', gym: 'daily' };
+function matches(p, query) {
+  const words = [p.name, p.category, p.material, p.description, ...Object.keys(p.images), ...p.features].join(' ').toLowerCase();
+  return query.toLowerCase().split(/\s+/).filter(Boolean).every(t => words.includes(synonyms[t] || t));
+}
+function applyFilters() {
+  const query = $('#search').value.trim(), sort = $('#sort').value;
+  const order = [...products];
+  if (sort === 'low') order.sort((a, b) => a.price - b.price);
+  if (sort === 'high') order.sort((a, b) => b.price - a.price);
+  if (sort === 'name') order.sort((a, b) => a.name.localeCompare(b.name));
+  if (matchId) order.sort((a, b) => (b.id === matchId) - (a.id === matchId));
+  const shown = [], added = [];
+  order.forEach(p => {
+    const el = cards.get(p.id);
+    const show = (category === 'All' || category === p.category) && matches(p, query);
+    if (show && el.hidden) added.push(el);
+    el.hidden = !show;
+    grid.append(el);
+    if (show) shown.push(el);
+    const badge = $('.badge', el), isMatch = p.id === matchId;
+    badge.textContent = isMatch ? 'Your match' : p.badge;
+    badge.classList.toggle('match', isMatch);
+  });
+  $$('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.category === category));
+  $('#empty').hidden = shown.length > 0;
+  $('#result-info').textContent = `${shown.length} proposed ${shown.length === 1 ? 'product' : 'products'}${query ? ` matching “${query}”` : ''}`;
+  document.dispatchEvent(new CustomEvent('fitwerz:filtered', { detail: added }));
+}
+function setCategory(value) {
+  category = value;
+  matchId = null;
+  $('#search').value = '';
+  applyFilters();
+}
+
+/* ---------- product popup ---------- */
+const chips = (name, values, checked, extra = () => '') => `<div class="chips">${values.map(v =>
+  `<label class="chip"><input type="radio" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><span>${extra(v)}${v}</span></label>`).join('')}</div>`;
+
+function openProduct(id, size, vest) {
+  const p = byId(id);
+  if (!p) return;
+  const names = Object.keys(p.images);
+  const preset = size || (match && match.id === id ? match.size : profile && profile.category === p.category ? profile.size : '');
+  const isSet = p.id === 'pack';
+  const d = $('#product-dialog');
+  $('.body', d).innerHTML = `<div class="detail">
+    <div class="detail-image"><img src="${img(p, names[0])}" alt="${p.name} in ${names[0]}"></div>
+    <form id="product-form" data-id="${p.id}" novalidate>
+      <p class="kicker">${p.category} &middot; concept</p>
+      <h2>${p.name}</h2>
+      <p class="muted">${p.description}</p>
+      <div class="price">${money(p.price)}</div>
+      <fieldset><legend>${isSet ? 'Brief waist size' : 'Size'}</legend>${chips('size', sizes, preset)}</fieldset>
+      ${isSet ? `<fieldset><legend>Vest chest size</legend>${chips('vest', sizes, vest || '')}</fieldset>` : ''}
+      <fieldset><legend>Colour</legend>${chips('color', names, names[0], c => `<i class="swatch" style="background:${colors[c]}"></i>`)}</fieldset>
+      <button type="button" class="text-btn" data-act="fit" data-cat="${p.category}">Not sure of your size? Find my fit</button>
+      <p class="form-error" role="alert"></p>
+      <button class="btn primary full">Add to bag &middot; ${money(p.price)}</button>
+      <ul class="features">${p.features.map(f => `<li>${f}</li>`).join('')}<li>Indicative specifications, not verified product claims.</li></ul>
+    </form></div>`;
+  openDialog(d);
+}
+function addToBag(form) {
+  const p = byId(form.dataset.id), data = new FormData(form);
+  const size = data.get('size'), vest = data.get('vest'), color = data.get('color');
+  if (!size || (p.id === 'pack' && !vest)) {
+    $('.form-error', form).textContent = p.id === 'pack' ? 'Please choose both sizes.' : 'Please choose a size.';
+    return;
+  }
+  const label = p.id === 'pack' ? `${size} / vest ${vest}` : size;
+  const line = bag.find(x => x.id === p.id && x.size === label && x.color === color);
+  if (line) line.qty++; else bag.push({ id: p.id, size: label, color, qty: 1 });
+  write('bag', bag);
+  updateCounts();
+  openBag();
+  toast(`Added ${p.name} to your bag`);
+}
+
+/* ---------- bag and saved drawer ---------- */
+const drawer = $('#drawer');
+function drawDrawer(title, html) {
+  const focusKey = drawer.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  $('#drawer-title').textContent = title;
+  $('.body', drawer).innerHTML = html;
+  if (focusKey) ($(`[data-key="${focusKey}"]`, drawer) || $('.close', drawer)).focus();
+}
+const emptyState = text => `<div class="empty"><p>${text}</p><button class="btn primary" data-act="shop">Explore collection</button></div>`;
+const subtotal = () => bag.reduce((s, x) => s + byId(x.id).price * x.qty, 0);
+function renderBag() {
+  drawDrawer('Your bag', !bag.length ? emptyState('Your bag is empty.') :
+    bag.map((x, i) => { const p = byId(x.id); return `<div class="row-item">
+      <img src="${img(p, x.color)}" alt="">
+      <div><h3>${p.name}</h3><p>${esc(x.color)} &middot; ${esc(x.size)}</p>
+        <div class="qty"><button data-qty="${i}" data-delta="-1" data-key="m${i}" aria-label="Decrease quantity of ${p.name}">&minus;</button><span>${x.qty}</span><button data-qty="${i}" data-delta="1" data-key="p${i}" aria-label="Increase quantity of ${p.name}">+</button></div>
+        <button class="link" data-remove="${i}" data-key="r${i}">Remove</button></div>
+      <b>${money(p.price * x.qty)}</b></div>`; }).join('') +
+    `<div class="subtotal"><span>Subtotal</span><span>${money(subtotal())}</span></div>
+     <p class="fine">Demo only. No payment is taken.</p>
+     <button class="btn primary full" data-act="checkout">Continue to demo checkout</button>
+     <button class="btn outline full" data-act="shop">Continue shopping</button>`);
+}
+function openBag() { renderBag(); openDialog(drawer); }
+function renderSaved() {
+  drawDrawer('Saved essentials', !saved.length ? emptyState('Tap a heart on any product to save it here.') :
+    saved.map(id => { const p = byId(id); return `<div class="row-item">
+      <img src="${img(p)}" alt="">
+      <div><h3>${p.name}</h3><p>${money(p.price)}</p><button class="link" data-product="${p.id}" data-key="v${p.id}">View product</button></div>
+      <button class="link" data-save="${p.id}" data-key="s${p.id}" aria-label="Remove ${p.name} from saved">Remove</button></div>`; }).join(''));
+}
+function toggleSaved(id) {
+  const had = saved.includes(id);
+  saved = had ? saved.filter(x => x !== id) : [...saved, id];
+  write('saved', saved);
+  syncHearts();
+  updateCounts();
+  if (drawer.open) renderSaved();
+  toast(had ? 'Removed from saved' : 'Saved to your essentials');
+}
+
+/* ---------- demo checkout, orders, privacy ---------- */
+const info = $('#info-dialog');
+function showInfo(html) {
+  $('.body', info).innerHTML = html;
+  openDialog(info);
+  const h = $('h2', info); h.tabIndex = -1; h.focus();
+}
+function openCheckout() {
+  if (!bag.length) return openBag();
+  showInfo(`<p class="kicker">Demo checkout</p><h2>No payment is taken.</h2>
+    <p class="muted">Try the checkout without paying or giving any personal details. No real order, charge or shipment is created.</p>
+    <div class="result"><div class="subtotal" style="margin:0"><span>${bag.reduce((s, x) => s + x.qty, 0)} item(s)</span><span>${money(subtotal())}</span></div></div>
+    <form id="checkout-form"><div class="field"><label>Delivery region (proposed)<select name="region"><option>Kerala</option><option>Other India</option></select></label></div>
+    <button class="btn primary full">Place demo order</button></form>`);
+}
+function placeOrder(form) {
+  if (!bag.length) return;
+  const order = { id: 'DEMO-' + Date.now().toString(36).slice(-6).toUpperCase(), date: new Date().toLocaleDateString('en-IN'), region: new FormData(form).get('region'), items: bag, total: subtotal() };
+  orders.unshift(order);
+  bag = [];
+  write('orders', orders); write('bag', bag);
+  updateCounts();
+  showInfo(`<p class="kicker">Demo complete</p><h2>You are all set.</h2><div class="result"><h3>${order.id}</h3><p>Your demo order is saved in this browser.</p></div>
+    <p class="muted">No payment was taken. Nothing will be shipped.</p>
+    <div class="step-actions"><button class="btn primary" data-act="orders">View demo orders</button><button class="btn outline" data-act="shop">Continue shopping</button></div>`);
+}
+function openOrders() {
+  showInfo('<h2>Demo orders</h2>' + (orders.length ? orders.map(o => `<div class="order"><b>${esc(o.id)}</b><p>${esc(o.date)} &middot; ${esc(o.region)} &middot; Demo</p>
+    ${o.items.map(x => `<p>${x.qty} &times; ${byId(x.id).name}: ${esc(x.color)}, ${esc(x.size)}</p>`).join('')}<b>${money(o.total)}</b></div>`).join('')
+    : '<p class="muted">No demo orders yet.</p>'));
+}
+function openPrivacy() {
+  showInfo(`<h2>Privacy and demo data</h2><p class="muted">This is not a live shop. The bag, saved products, quick form answers and demo orders are kept in this browser only. The shopping guide follows simple rules on this page and sends nothing anywhere.</p>
+    <p class="muted">The fit finder chat is different: what you type there is sent to an AI service to write the reply. This site does not store it. The quick form sends nothing.</p>
+    <button class="btn outline" data-act="clear">Clear all demo data</button>`);
+}
+function clearData() {
+  bag = []; saved = []; orders = []; profile = null; match = null;
+  write('bag', bag); write('saved', saved); write('orders', orders); write('profile', null); write('match', null);
+  updateCounts(); syncHearts(); setCategory('All'); profileNote();
+  info.close();
+  toast('Demo data cleared');
+}
+
+/* ---------- fit finder ---------- */
+const fitDialog = $('#fit-dialog');
+let fit;
+function computeSize(a) {
+  const inches = a.unit === 'cm' ? a.measure / 2.54 : a.measure;
+  const vest = a.category === 'Vests';
+  const { min, max } = sizeChart[vest ? 'chest' : 'waist'];
+  if (inches < min || inches > max.at(-1) + .05) return null;
+  return sizes[max.findIndex(t => inches <= t + .05)];
+}
+function recommend(a) {
+  if (a.category === 'Packs') return byId(a.routine === 'Gift' ? 'pack' : 'trio');
+  if (a.category === 'Vests') return byId('vest');
+  if (a.category === 'Briefs') return byId('brief');
+  return byId(a.feel === 'Smooth & light' ? 'modal' : 'trunk');
+}
+const options = (name, rows) => `<div class="choice-grid">${rows.map(([v, sub]) =>
+  `<label class="chip"><input type="radio" name="${name}" value="${v}"${fit[name] === v ? ' checked' : ''}><span>${v}<small>${sub}</small></span></label>`).join('')}</div>`;
+
+function openForm(cat, note = '', messages = []) {
+  stopChat();
+  const base = profile || { category: 'Trunks', measure: 32, unit: 'in', feel: 'Regular', routine: 'Everyday' };
+  fit = { ...base, category: ['Trunks', 'Briefs', 'Vests', 'Packs'].includes(cat) ? cat : base.category, step: 0, note };
+  // carry over a measurement already typed in the chat
+  const typed = messages.filter(m => m.role === 'user').map(m => m.content).join(' ').match(/(\d{2,3}(?:\.\d+)?)\s*(cm)?/i);
+  if (typed) { fit.measure = +typed[1]; fit.unit = typed[2] ? 'cm' : 'in'; }
+  renderFit();
+}
+function renderFit() {
+  const chest = fit.category === 'Vests';
+  const { min, max } = sizeChart[chest ? 'chest' : 'waist'];
+  const cm = n => Math.round(n * 2.54);
+  const bar = `${fit.note && !fit.step ? `<p class="notice ai-note" role="status">${fit.note}</p>` : ''}<p class="kicker">Fit finder</p><div class="steps" role="img" aria-label="Step ${fit.step + 1} of 4">${[0, 1, 2, 3].map(i => `<i class="${i <= fit.step ? 'done' : ''}"></i>`).join('')}</div>`;
+  const nav = next => `<p class="form-error" role="alert"></p><div class="step-actions">${fit.step ? '<button type="button" class="btn outline" data-act="fit-back">Back</button>' : '<span></span>'}<button class="btn primary">${next}</button></div>`;
+  let html;
+  if (fit.step === 0) html = `<h2>What are you looking for?</h2>${options('category', [['Trunks', 'Short leg coverage'], ['Briefs', 'Classic coverage'], ['Vests', 'Under-shirt layer'], ['Packs', 'Multi-piece sets']])}${nav('Continue')}`;
+  if (fit.step === 1) html = `<h2>Your ${chest ? 'chest' : 'waist'} measurement?</h2>
+    <p class="muted">Run a soft tape around your ${chest ? 'fullest chest' : 'natural waist'}, without pulling tight.</p>
+    <div class="field"><label>Measurement<input name="measure" type="number" inputmode="decimal" step="0.1" value="${fit.measure}"></label>
+    <label>Unit<select name="unit"><option value="in"${fit.unit === 'in' ? ' selected' : ''}>Inches</option><option value="cm"${fit.unit === 'cm' ? ' selected' : ''}>Centimetres</option></select></label></div>
+    <div class="notice">Proposed range: ${min} to ${max.at(-1)} in (${cm(min)} to ${cm(max.at(-1))} cm). Final supplier chart pending.</div>${nav('Continue')}`;
+  if (fit.step === 2) html = `<h2>What feels right?</h2><fieldset><legend>Feel</legend>${options('feel', [['Regular', 'Classic everyday'], ['Smooth & light', 'Soft, drapey fabric']])}</fieldset>
+    <fieldset><legend>Routine</legend>${options('routine', [['Everyday', 'Work and home'], ['Active', 'Walking and moving'], ['Gift', 'For someone else']])}</fieldset>${nav('Reveal my match')}`;
+  if (fit.step === 3) {
+    const size = computeSize(fit), p = recommend(fit);
+    profile = { category: fit.category, measure: fit.measure, unit: fit.unit, feel: fit.feel, routine: fit.routine, size };
+    write('profile', profile);
+    saveMatch(p.id, size);
+    profileNote();
+    html = `<h2>Your match</h2><div class="result">${size ? `<span class="muted">Suggested ${chest ? 'chest' : 'waist'} size</span><div class="big-size">${size}</div>` : '<h3>Outside the proposed size range</h3>'}
+      <p>Based on ${fit.measure} ${fit.unit}, ${fit.feel.toLowerCase()} feel and ${fit.routine.toLowerCase()} routine.</p></div>
+      <div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${p.material}</p></div><b>${money(p.price)}</b></div>
+      <div class="notice">Indicative sizing only. Check the final size chart before buying.</div>
+      <div class="step-actions"><button type="button" class="btn outline" data-act="fit-restart">Start again</button><button type="button" class="btn primary" data-product="${p.id}" data-size="${size || ''}">View my match</button></div>`;
+  }
+  $('.body', fitDialog).innerHTML = `<form id="fit-form" novalidate>${bar}${html}</form>`;
+  const h = $('h2', fitDialog); h.tabIndex = -1; h.focus();
+}
+function readFit(form) {
+  const data = new FormData(form);
+  for (const key of ['category', 'feel', 'routine', 'unit']) if (data.has(key)) fit[key] = data.get(key);
+  if (data.has('measure')) fit.measure = Number(data.get('measure'));
+}
+function nextFit(form) {
+  readFit(form);
+  if (fit.step === 1 && !(fit.measure > 0 && fit.measure <= 200)) { $('.form-error', form).textContent = 'Please enter a valid measurement.'; return; }
+  fit.step++;
+  renderFit();
+}
+function profileNote() {
+  const last = match || (profile && profile.size ? { id: recommend(profile).id, size: profile.size } : null);
+  $('#profile-note').textContent = last ? `Your saved recommendation: ${last.size} · ${byId(last.id).name}.` : 'No account needed. Chat answers go to an AI service. The quick form stays in this browser.';
+}
+
+/* ---------- AI fit chat: the default finder. The quick form above is the fallback. ---------- */
+const AI_MAX = 16; // messages per chat; api/fit.js enforces the same
+const NO_AI = 'The chat assistant is not available right now, so here is the quick fit finder.';
+const AI_BUSY = 'The chat assistant is busy right now, so here is the quick fit finder.';
+const AI_SLOW = 'The chat assistant took too long to reply, so here is the quick fit finder.';
+let ai = null;
+const stopChat = () => { if (ai) ai.abort.abort(); ai = null; };
+fitDialog.addEventListener('close', () => { if (!fitDialog.open) stopChat(); });
+
+function openFit(cat) {
+  openDialog(fitDialog);
+  if (!navigator.onLine) return openForm(cat, NO_AI);
+  startChat(['Trunks', 'Briefs', 'Vests', 'Packs'].includes(cat) ? cat : '');
+}
+function startChat(cat) {
+  stopChat();
+  ai = { cat, messages: [], busy: false, abort: new AbortController() };
+  $('.body', fitDialog).innerHTML = `<div class="ai">
+    <p class="kicker">Fit finder</p><h2>Let's find your fit</h2>
+    <p class="fine">Your answers go to an AI service. Please don't type personal details.</p>
+    <div class="ai-log" id="ai-log" role="log" aria-live="polite"></div>
+    <div class="ai-quick" id="ai-quick"></div>
+    <form id="ai-form"><input id="ai-input" aria-label="Your answer" placeholder="Type your answer" maxlength="300" autocomplete="off"><button aria-label="Send">&#8593;</button></form>
+    <div class="ai-foot"><button type="button" class="text-btn" data-act="fit-form">Use the quick form</button><button type="button" class="text-btn" data-act="fit-again">Start again</button></div>
+  </div>`;
+  say('bot', cat ? `Hi. Let's size your ${cat.toLowerCase()}. What is your ${cat === 'Vests' ? 'chest' : 'waist'} measurement, in inches or cm?` : 'Hi. What are you shopping for?');
+  quickReplies(cat ? [] : ['Trunks', 'Briefs', 'A vest', 'A pack']);
+  const h = $('h2', fitDialog); h.tabIndex = -1; h.focus();
+}
+function say(who, text) {
+  const el = document.createElement('div');
+  el.className = 'bubble ' + who;
+  el.textContent = text; // model text is never treated as HTML
+  const log = $('#ai-log');
+  log.append(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+function quickReplies(list) {
+  $('#ai-quick').replaceChildren(...list.map(text => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = text; b.dataset.say = text;
+    return b;
+  }));
+}
+function showMatch(r) {
+  const p = byId(r.product_id);
+  if (!p || !sizes.includes(r.size)) return;
+  saveMatch(p.id, r.size);
+  const el = document.createElement('div');
+  el.className = 'ai-match';
+  el.innerHTML = `<div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${money(p.price)}</p></div><b class="ai-size">${r.size}</b></div>
+    <p class="ai-reason"></p>
+    <button type="button" class="btn primary full" data-product="${p.id}" data-size="${r.size}" data-vest="${esc(r.vest_size || '')}">Show me this product</button>
+    <p class="fine">Indicative sizing only. The final size chart is pending.</p>`;
+  $('.ai-reason', el).textContent = (r.between_sizes ? 'You are between two sizes. ' : '') + (p.id === 'pack' ? `Brief ${r.size}, vest ${r.vest_size}. ` : '') + (r.reason || '');
+  $('#ai-log').append(el);
+  el.scrollIntoView({ block: 'nearest' });
+}
+async function sendFit(text) {
+  const chat = ai;
+  text = text.trim();
+  if (!chat || chat.busy || !text) return;
+  if (chat.messages.length >= AI_MAX) { say('bot', 'This chat has reached its limit. Tap Start again, or use the quick form.'); return; }
+  say('user', text);
+  const lead = !chat.messages.length && chat.cat ? `I am shopping for ${chat.cat}. ` : '';
+  chat.messages.push({ role: 'user', content: (lead + text).slice(0, 300) });
+  const input = $('#ai-input');
+  input.value = '';
+  chat.busy = true;
+  quickReplies([]);
+  const typing = say('bot typing', '');
+  typing.setAttribute('aria-label', 'Typing');
+  typing.innerHTML = '<i></i><i></i><i></i>';
+  const timer = setTimeout(() => chat.abort.abort(), 25000);
+  try {
+    const res = await fetch('api/fit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: chat.messages }), signal: chat.abort.signal });
+    if (!res.ok) throw Object.assign(new Error('fit ' + res.status), { status: res.status });
+    const r = await res.json();
+    if (typeof r.message !== 'string' || !r.message) throw new Error('fit reply');
+    if (chat !== ai) return; // closed or restarted while waiting
+    typing.remove();
+    chat.messages.push({ role: 'assistant', content: [r.message, r.reason].filter(Boolean).join(' ').slice(0, 700) });
+    say('bot', r.message);
+    showMatch(r);
+    quickReplies(Array.isArray(r.quick_replies) ? r.quick_replies : []);
+  } catch (error) {
+    // only fixed text reaches the page; an abort here is our own 25s timer
+    const note = error.status === 429 ? AI_BUSY : error.status === 504 || error.name === 'AbortError' ? AI_SLOW : NO_AI;
+    if (chat === ai) openForm(chat.cat, note, chat.messages);
+  } finally {
+    clearTimeout(timer);
+    chat.busy = false;
+  }
+}
+
+
+/* ---------- shopping guide (rules only) ---------- */
+const chat = $('#chat-dialog'), log = $('#chat-log');
+function bubble(text, who, actions = []) {
+  const el = document.createElement('div');
+  el.className = 'bubble ' + who;
+  el.textContent = text;
+  actions.forEach(([label, run]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.addEventListener('click', run);
+    el.append(b);
+  });
+  log.append(el);
+  log.scrollTop = log.scrollHeight;
+}
+function answer(q) {
+  const t = q.toLowerCase();
+  const view = id => ['View ' + byId(id).name, () => openProduct(id)];
+  const fitAction = ['Open fit finder', () => openFit()];
+  const browse = (c = 'All') => [c === 'All' ? 'Browse the collection' : 'Browse ' + c, () => { closeAll(); setCategory(c); scrollToId('collection'); }];
+  const price = id => money(byId(id).price);
+  if (/[ഀ-ൿ]/.test(t)) {
+    if (/വില|രൂപ/.test(t)) return [`ഇവ നിർദ്ദേശിച്ച വിലകളാണ്: ട്രങ്ക് ${price('trunk')}, ബ്രീഫ് ${price('brief')}, വെസ്റ്റ് ${price('vest')}. ഇത് ഡെമോ സ്റ്റോർ ആണ്.`, [browse()]];
+    return ['നമസ്കാരം! സ്വാഗതം. ട്രങ്ക്, ബ്രീഫ്, വെസ്റ്റ് എന്നിവ തിരഞ്ഞെടുക്കാനും ശരിയായ സൈസ് കണ്ടെത്താനും സഹായിക്കാം. ഈ വെബ്സൈറ്റ് ഇപ്പോൾ ഡെമോ ആണ്.', [fitAction, browse()]];
+  }
+  const measured = t.match(/(\d+(?:\.\d+)?)\s*(inches|inch|in\b|cm\b)/);
+  if (measured || /\b(size|sizing|measure|waist|chest|fit)/.test(t)) {
+    if (!measured) return ['Measure your natural waist for trunks and briefs, or your chest for vests. The fit finder turns it into a suggested size.', [fitAction]];
+    const a = { category: /vest|chest/.test(t) ? 'Vests' : 'Trunks', measure: +measured[1], unit: measured[2] === 'cm' ? 'cm' : 'in' };
+    const size = computeSize(a);
+    return [size ? `For a ${a.measure} ${a.unit} ${a.category === 'Vests' ? 'chest' : 'waist'}, the indicative size is ${size}. Supplier sizing is not final.` : 'That measurement is outside the proposed size chart.', [fitAction]];
+  }
+  if (/order|track|deliver|shipping|courier|pin ?code|\bcod\b|return|exchange|payment|upi/.test(t)) return ['This is a launch preview, so delivery, returns and payments are not live. You can try the demo bag and checkout.', [['View demo orders', openOrders], ['Open bag', openBag]]];
+  if (/budget|under|below|price|cost|cheap|rupee|₹/.test(t)) {
+    const m = t.match(/(?:₹|under|below|budget(?: of)?)\s*₹?\s*(\d+)/);
+    const max = m ? +m[1] : Infinity;
+    const found = products.filter(p => p.price <= max).sort((a, b) => a.price - b.price);
+    return found.length ? [`Sample prices until launch:\n${found.map(p => `${p.name}: ${money(p.price)}`).join('\n')}`, found.slice(0, 3).map(p => view(p.id))]
+      : [`Nothing in the proposed range is within ${money(max)}.`, [browse()]];
+  }
+  if (/modal|fabric|cotton|elastane|material|compare/.test(t)) return ['Combed cotton is soft and absorbent for a classic feel. Cotton stretch adds elastane for a closer fit. Modal blends feel smooth and drapey. These proposed fabrics are not yet verified.', [view('vest'), view('trunk'), view('modal')]];
+  if (/kerala|summer|hot|humid|sweat|gym|active|workout/.test(t)) return ['For warm, humid days, a light fit and a breathable fabric help. Cotton vests and cotton-stretch trunks are the proposed everyday options. Breathability depends on the final fabric.', [view('vest'), view('trunk')]];
+  if (/gift|pack|bundle|\bset\b/.test(t)) return [`The Essentials Set has a vest, brief and kerchief (${price('pack')}). The Trunks Trio is a three-pack (${price('trio')}).`, [view('pack'), view('trio')]];
+  if (/brief/.test(t)) return [byId('brief').description, [view('brief'), browse('Briefs')]];
+  if (/vest|banian/.test(t)) return [byId('vest').description, [view('vest'), browse('Vests')]];
+  if (/trunk|boxer|underwear|recommend/.test(t)) return [byId('trunk').description, [view('trunk'), browse('Trunks'), fitAction]];
+  if (/thank/.test(t)) return [`You’re welcome. ${tagline}.`];
+  if (/\b(hi|hello|hey)\b/.test(t)) return ['Hello. Looking for trunks, briefs, vests, fabric advice or a size?', [fitAction, browse()]];
+  return ['I can help with product types, fabrics, sample prices, sizing and demo orders. Try “waist 32 inches”, “cotton vs modal” or “under ₹500”.', [fitAction, browse()]];
+}
+function send(q) {
+  q = q.trim();
+  if (!q) return;
+  bubble(q, 'user');
+  const [text, actions] = answer(q);
+  bubble(text, 'bot', actions);
+}
+function openChat() {
+  if (!log.children.length) bubble('Hi. I’m the shopping guide, a simple rule-based helper. Ask about trunks, briefs, vests, packs or sizing.', 'bot', [['Start fit finder', () => openFit()]]);
+  openDialog(chat);
+}
+
+/* ---------- events ---------- */
+const nav = $('#main-nav'), menuBtn = $('.menu-btn');
+const closeMenu = () => { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); };
+const actions = {
+  menu: () => menuBtn.setAttribute('aria-expanded', nav.classList.toggle('open')),
+  search: () => { scrollToId('collection'); $('#search').focus({ preventScroll: true }); },
+  saved: () => { renderSaved(); openDialog(drawer); },
+  bag: openBag,
+  fit: el => openFit(el.dataset.cat),
+  'fit-back': el => { readFit(el.form); fit.step--; renderFit(); },
+  'fit-restart': () => { fit.step = 0; renderFit(); },
+  'fit-form': () => openForm(ai && ai.cat, '', ai ? ai.messages : []),
+  'fit-again': () => startChat(ai ? ai.cat : ''),
+  chat: openChat,
+  checkout: openCheckout,
+  orders: openOrders,
+  privacy: openPrivacy,
+  clear: clearData,
+  shop: () => { closeAll(); scrollToId('collection'); },
+  recommend: () => {
+    if (!match && !profile) return openFit();
+    category = 'All'; $('#search').value = ''; matchId = match ? match.id : recommend(profile).id;
+    applyFilters();
+    toast('Your match is shown first');
+  }
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('.header')) closeMenu();
+  const el = e.target.closest('button,a');
+  if (!el) return;
+  const d = el.dataset;
+  if ('close' in d) el.closest('dialog').close();
+  else if (d.category) { setCategory(d.category); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
+  else if (d.product) openProduct(d.product, d.size, d.vest);
+  else if (d.say) sendFit(d.say);
+  else if (d.save) toggleSaved(d.save);
+  else if (d.search) { setCategory('All'); $('#search').value = d.search; applyFilters(); scrollToId('collection'); }
+  else if (d.qty) { const i = +d.qty; bag[i].qty += +d.delta; if (bag[i].qty < 1) bag.splice(i, 1); write('bag', bag); updateCounts(); renderBag(); }
+  else if (d.remove) { bag.splice(+d.remove, 1); write('bag', bag); updateCounts(); renderBag(); }
+  else if (d.chat) send(d.chat);
+  else if (d.act) actions[d.act](el);
+  if (el.closest('#main-nav')) closeMenu();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.id === 'product-form') addToBag(form);
+  if (form.id === 'checkout-form') placeOrder(form);
+  if (form.id === 'fit-form') nextFit(form);
+  if (form.id === 'ai-form') sendFit($('#ai-input').value);
+  if (form.id === 'chat-form') { send($('#chat-input').value); $('#chat-input').value = ''; }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'sort') applyFilters();
+  const form = e.target.form;
+  if (form && form.id === 'product-form') {
+    $('.form-error', form).textContent = '';
+    if (e.target.name === 'color') {
+      const p = byId(form.dataset.id), pic = $('#product-dialog .detail-image img');
+      pic.src = img(p, e.target.value);
+      pic.alt = `${p.name} in ${e.target.value}`;
+    }
+  }
+});
+$('#search').addEventListener('input', () => { matchId = null; applyFilters(); });
+
+/* tagline: written once in data.js */
+$$('[data-tagline]').forEach(el => { el.textContent = tagline; });
+const words = tagline.split(' '), lastWord = words.pop();
+$$('.hero h1 .line>span').forEach((el, i) => { el.textContent = i ? lastWord : words.join(' '); });
+document.title = `FITWERZ | ${tagline}`;
+$('meta[name=description]').content = `${tagline}. Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.`;
+
+/* contact: stays as plain placeholder text until real details are added in data.js */
+const number = contact.whatsapp.replace(/\D/g, ''), handle = contact.instagram.replace(/^@/, '');
+$('#contact').innerHTML = `WhatsApp: ${number.length >= 10 ? `<a href="https://wa.me/${number}" rel="noopener" target="_blank">${esc(contact.whatsapp)}</a>` : esc(contact.whatsapp)}<br>
+  Instagram: ${/\s/.test(handle) ? esc(handle) : `<a href="https://instagram.com/${encodeURIComponent(handle)}" rel="noopener" target="_blank">@${esc(handle)}</a>`}`;
+
+syncHearts();
+updateCounts();
+profileNote();
+applyFilters();
+})();
