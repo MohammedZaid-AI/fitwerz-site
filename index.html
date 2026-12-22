@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <!-- First paint: white, plus the loader. Pure CSS, so it always finishes. -->
@@ -29,7 +29,7 @@ html,body{background:#ffffff;margin:0}
 <meta name="description" content="Wear the expected. Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Cpath fill='%230874f5' d='M11 5h18l-1.5 5h-18zM8 13.5h18l-1.5 5h-18zM5 22h18l-1.5 5h-18z'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/montserrat-extrabold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/img/hero-trunk.webp" as="image">
+<link rel="preload" as="image" href="assets/img/hero-man.webp" imagesrcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" imagesizes="(max-width:760px) 88vw, 46vw">
 <link rel="stylesheet" href="css/styles.css">
 <script defer src="js/vendor/gsap.min.js"></script>
 <script defer src="js/vendor/ScrollTrigger.min.js"></script>
@@ -59,7 +59,7 @@ html,body{background:#ffffff;margin:0}
   <symbol id="wordmark" viewBox="0 0 680 100">
     <path fill="currentColor" d="M0 0H58V13H13V43H50V56H13V100H0ZM92 0h13v100H92ZM138 0h74v13h-30.5v87h-13V13H138ZM240 0h14l21 74 23-74h14l23 74 21-74h14l-28 100h-13l-24-76-24 76h-13ZM614 0h64v12l-48 75h49v13h-67V88l49-75h-47Z"/>
     <path fill="currentColor" fill-rule="evenodd" d="M517 0h39c17 0 28 12 28 29 0 14-8 24-20 27l22 44h-15l-20-42h-21v42h-13ZM530 13v32h25c10 0 16-6 16-16s-6-16-16-16Z"/>
-    <path class="e1" fill="#0874f5" d="M427 0h62l-5 20h-62Z"/><path class="e2" fill="#0874f5" d="M417 40h62l-5 20h-62Z"/><path class="e3" fill="#0874f5" d="M407 80h62l-5 20h-62Z"/>
+    <path class="e1" style="fill:var(--logo-e,#0874f5)" d="M427 0h62l-5 20h-62Z"/><path class="e2" style="fill:var(--logo-e,#0874f5)" d="M417 40h62l-5 20h-62Z"/><path class="e3" style="fill:var(--logo-e,#0874f5)" d="M407 80h62l-5 20h-62Z"/>
   </symbol>
 </svg>
 
@@ -97,7 +97,12 @@ html,body{background:#ffffff;margin:0}
   </div>
   <div class="hero-visual">
     <div class="hero-bars" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="hero-float"><img class="hero-trunk" src="assets/img/hero-trunk.webp" width="1240" height="881" alt="Black trunk with a blue waistband stripe and three-bar E"></div>
+    <div class="hero-man"><img src="assets/img/hero-man.webp" srcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" sizes="(max-width:760px) 88vw, 46vw" width="971" height="878" fetchpriority="high" alt="Man wearing a white FITWERZ vest and navy trunk, seated with a water bottle"></div>
+    <div class="hero-cards">
+      <div class="hero-card c1"><button data-product="trunk" data-color="Navy"><img src="assets/img/card-navy.webp" width="260" height="166" alt=""><span>Navy trunk</span><b data-price="trunk">&#8377;399</b></button></div>
+      <div class="hero-card c2"><button data-product="vest"><img src="assets/img/card-vest.webp" width="143" height="260" alt=""><span>Cotton vest</span><b data-price="vest">&#8377;249</b></button></div>
+      <div class="hero-card c3"><button data-product="pack"><img src="assets/img/card-kerchief.webp" width="260" height="257" alt=""><span>Essentials Set</span><b data-price="pack">&#8377;699</b></button></div>
+    </div>
   </div>
 </section>
 
@@ -110,31 +115,6 @@ html,body{background:#ffffff;margin:0}
   <div><span class="mark"><i></i><i></i><i></i></span><strong>Everyday comfort</strong><small>Fabric-first essentials</small></div>
   <div><span class="mark"><i></i><i></i><i></i></span><strong>Signature E</strong><small>Distinctive minimal styling</small></div>
   <div><span class="mark"><i></i><i></i><i></i></span><strong>Personal guidance</strong><small>Find what suits you</small></div>
-</section>
-
-<section class="colorway" id="colours" aria-labelledby="colorway-title">
-  <div class="colorway-stick">
-    <div class="colorway-head">
-      <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>One trunk, four colours</p>
-      <h2 id="colorway-title"><span class="u">Pick your shade.</span></h2>
-    </div>
-    <div class="colorway-stage">
-      <span class="colorway-word" id="colorway-word" aria-hidden="true">Black</span>
-      <img src="assets/img/color-black.webp" width="760" height="500" alt="Trunk in black">
-      <img src="assets/img/color-grey.webp" width="760" height="500" alt="Trunk in grey">
-      <img src="assets/img/color-white.webp" width="760" height="500" alt="Trunk in white with a navy waistband">
-      <img src="assets/img/color-navy.webp" width="760" height="500" alt="Trunk in navy">
-    </div>
-    <div class="colorway-foot">
-      <ol class="colorway-dots">
-        <li class="on"><i style="background:#181a1f"></i>Black</li>
-        <li><i style="background:#8b9098"></i>Grey</li>
-        <li><i style="background:#fff"></i>White</li>
-        <li><i style="background:#182544"></i>Navy</li>
-      </ol>
-      <button class="btn primary" data-product="trunk">Shop this trunk</button>
-    </div>
-  </div>
 </section>
 
 <section class="section" id="collection" aria-labelledby="collection-title">

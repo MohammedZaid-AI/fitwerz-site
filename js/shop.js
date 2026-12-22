@@ -11,6 +11,19 @@ const img = (p, color) => `assets/img/${p.images[color || Object.keys(p.images)[
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.5c0 4-8.8 10-8.8 10S3.2 12.5 3.2 8.5a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/></svg>';
 
+/* ---------- WhatsApp: every link comes from contact.whatsapp in data.js ---------- */
+const waNumber = contact.whatsapp.replace(/\D/g, '');
+// wa.me needs the full international number, so a bare 10-digit number is refused
+const waUrl = /^[1-9]\d{10,14}$/.test(waNumber) ? `https://wa.me/${waNumber}?text=${encodeURIComponent('Hi, I want to know more about FITWERZ.')}` : '';
+if (!waUrl) console.warn(`FITWERZ: WhatsApp is off. Set contact.whatsapp in js/data.js to the full number with country code, e.g. 91 then the 10 digits. Current value: "${contact.whatsapp}".`);
+const waLink = (el, label) => Object.assign(el, { href: waUrl, target: '_blank', rel: 'noopener', textContent: label });
+const mentionWhatsApp = (box, text) => {
+  if (!waUrl || !/whats\s?app/i.test(text)) return;
+  const a = waLink(document.createElement('a'), 'Chat on WhatsApp');
+  a.className = 'wa-link';
+  box.append(a);
+};
+
 /* ---------- storage (stored data is untrusted: validate on read) ---------- */
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem('fitwerz-' + key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem('fitwerz-' + key, JSON.stringify(value)); } catch {} };
@@ -145,29 +158,46 @@ function setCategory(value) {
 const chips = (name, values, checked, extra = () => '') => `<div class="chips">${values.map(v =>
   `<label class="chip"><input type="radio" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><span>${extra(v)}${v}</span></label>`).join('')}</div>`;
 
-function openProduct(id, size, vest) {
+function openProduct(id, size, vest, colour) {
   const p = byId(id);
   if (!p) return;
   const names = Object.keys(p.images);
   const preset = size || (match && match.id === id ? match.size : profile && profile.category === p.category ? profile.size : '');
   const isSet = p.id === 'pack';
+  const color = names.includes(colour) ? colour : names[0];
+  names.forEach(c => { new Image().src = img(p, c); }); // so a colour change is instant
   const d = $('#product-dialog');
   $('.body', d).innerHTML = `<div class="detail">
-    <div class="detail-image"><img src="${img(p, names[0])}" alt="${p.name} in ${names[0]}"></div>
+    <div class="detail-image"><img src="${img(p, color)}" alt="${p.name} in ${color}"></div>
     <form id="product-form" data-id="${p.id}" novalidate>
       <p class="kicker">${p.category} &middot; concept</p>
       <h2>${p.name}</h2>
       <p class="muted">${p.description}</p>
       <div class="price">${money(p.price)}</div>
+      ${names.length > 1 ? `<fieldset><legend>Colour</legend>${chips('color', names, color, c => `<i class="swatch" style="background:${colors[c]}"></i>`)}</fieldset>`
+        : `<input type="hidden" name="color" value="${color}">`}
       <fieldset><legend>${isSet ? 'Brief waist size' : 'Size'}</legend>${chips('size', sizes, preset)}</fieldset>
       ${isSet ? `<fieldset><legend>Vest chest size</legend>${chips('vest', sizes, vest || '')}</fieldset>` : ''}
-      <fieldset><legend>Colour</legend>${chips('color', names, names[0], c => `<i class="swatch" style="background:${colors[c]}"></i>`)}</fieldset>
       <button type="button" class="text-btn" data-act="fit" data-cat="${p.category}">Not sure of your size? Find my fit</button>
       <p class="form-error" role="alert"></p>
       <button class="btn primary full">Add to bag &middot; ${money(p.price)}</button>
       <ul class="features">${p.features.map(f => `<li>${f}</li>`).join('')}<li>Indicative specifications, not verified product claims.</li></ul>
     </form></div>`;
   openDialog(d);
+}
+let swaps = 0;
+async function showColour(p, color) {
+  const box = $('#product-dialog .detail-image'), turn = ++swaps;
+  const next = new Image();
+  next.src = img(p, color);
+  next.alt = `${p.name} in ${color}`;
+  try { await next.decode(); } catch {}
+  if (turn !== swaps || !box.isConnected) return; // a newer colour was tapped
+  const old = [...box.children];
+  old.forEach(el => { el.className = 'out'; });
+  next.className = 'swap';
+  box.append(next);
+  setTimeout(() => old.forEach(el => el.remove()), 300);
 }
 function addToBag(form) {
   const p = byId(form.dataset.id), data = new FormData(form);
@@ -377,6 +407,7 @@ function say(who, text) {
   const el = document.createElement('div');
   el.className = 'bubble ' + who;
   el.textContent = text; // model text is never treated as HTML
+  if (who === 'bot') mentionWhatsApp(el, text);
   const log = $('#ai-log');
   log.append(el);
   log.scrollTop = log.scrollHeight;
@@ -400,6 +431,7 @@ function showMatch(r) {
     <button type="button" class="btn primary full" data-product="${p.id}" data-size="${r.size}" data-vest="${esc(r.vest_size || '')}">Show me this product</button>
     <p class="fine">Indicative sizing only. The final size chart is pending.</p>`;
   $('.ai-reason', el).textContent = (r.between_sizes ? 'You are between two sizes. ' : '') + (p.id === 'pack' ? `Brief ${r.size}, vest ${r.vest_size}. ` : '') + (r.reason || '');
+  mentionWhatsApp(el, r.reason || '');
   $('#ai-log').append(el);
   el.scrollIntoView({ block: 'nearest' });
 }
@@ -506,6 +538,7 @@ function openChat() {
 const nav = $('#main-nav'), menuBtn = $('.menu-btn');
 const closeMenu = () => { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); };
 const actions = {
+  whatsapp: () => toast('Our WhatsApp number is coming soon'),
   menu: () => menuBtn.setAttribute('aria-expanded', nav.classList.toggle('open')),
   search: () => { scrollToId('collection'); $('#search').focus({ preventScroll: true }); },
   saved: () => { renderSaved(); openDialog(drawer); },
@@ -535,7 +568,7 @@ document.addEventListener('click', e => {
   const d = el.dataset;
   if ('close' in d) el.closest('dialog').close();
   else if (d.category) { setCategory(d.category); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
-  else if (d.product) openProduct(d.product, d.size, d.vest);
+  else if (d.product) openProduct(d.product, d.size, d.vest, d.color);
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
   else if (d.search) { setCategory('All'); $('#search').value = d.search; applyFilters(); scrollToId('collection'); }
@@ -560,14 +593,13 @@ document.addEventListener('change', e => {
   const form = e.target.form;
   if (form && form.id === 'product-form') {
     $('.form-error', form).textContent = '';
-    if (e.target.name === 'color') {
-      const p = byId(form.dataset.id), pic = $('#product-dialog .detail-image img');
-      pic.src = img(p, e.target.value);
-      pic.alt = `${p.name} in ${e.target.value}`;
-    }
+    if (e.target.name === 'color') showColour(byId(form.dataset.id), e.target.value);
   }
 });
 $('#search').addEventListener('input', () => { matchId = null; applyFilters(); });
+
+/* hero card prices come from data.js */
+$$('[data-price]').forEach(el => { el.textContent = money(byId(el.dataset.price).price); });
 
 /* tagline: written once in data.js */
 $$('[data-tagline]').forEach(el => { el.textContent = tagline; });
@@ -577,9 +609,17 @@ document.title = `FITWERZ | ${tagline}`;
 $('meta[name=description]').content = `${tagline}. Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.`;
 
 /* contact: stays as plain placeholder text until real details are added in data.js */
-const number = contact.whatsapp.replace(/\D/g, ''), handle = contact.instagram.replace(/^@/, '');
-$('#contact').innerHTML = `WhatsApp: ${number.length >= 10 ? `<a href="https://wa.me/${number}" rel="noopener" target="_blank">${esc(contact.whatsapp)}</a>` : esc(contact.whatsapp)}<br>
+const handle = contact.instagram.replace(/^@/, '');
+$('#contact').innerHTML = `WhatsApp: ${waUrl ? `<a href="${esc(waUrl)}" rel="noopener" target="_blank">${esc(contact.whatsapp)}</a>` : esc(contact.whatsapp)}<br>
   Instagram: ${/\s/.test(handle) ? esc(handle) : `<a href="https://instagram.com/${encodeURIComponent(handle)}" rel="noopener" target="_blank">@${esc(handle)}</a>`}`;
+
+/* floating button: a real link only once the number is set */
+const waButton = document.createElement(waUrl ? 'a' : 'button');
+if (waUrl) waLink(waButton, ''); else { waButton.type = 'button'; waButton.dataset.act = 'whatsapp'; }
+waButton.className = 'wa';
+waButton.setAttribute('aria-label', 'Chat on WhatsApp');
+waButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+document.body.append(waButton);
 
 syncHearts();
 updateCounts();
