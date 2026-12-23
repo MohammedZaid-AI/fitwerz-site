@@ -1,7 +1,7 @@
 /* Tagline, prices, products, sizes and contact details all live here. Prices are samples until launch.
    The browser and the server function (api/fit.js) both read this file. */
 globalThis.FITWERZ = {
-  tagline: 'Wear the expected',
+  tagline: 'Wear the Unexpected',
   // whatsapp: full number with country code, e.g. '91' then the 10 digits. It powers every WhatsApp link.
   contact: { whatsapp: 'YOUR NUMBER', instagram: 'YOUR HANDLE' },
   sizes: ['S', 'M', 'L', 'XL', 'XXL'],
