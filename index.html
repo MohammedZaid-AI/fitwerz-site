@@ -9,9 +9,11 @@
 <style>
 html,body{background:var(--bg,#f7f7f5);margin:0}
 #loader{position:fixed;inset:0;z-index:1000;background:var(--bg,#f7f7f5);display:grid;place-items:center;color:var(--ink,#151b26);animation:ld-lift .5s cubic-bezier(.76,0,.24,1) 1.55s forwards}
-#loader svg{width:var(--logo-loader,min(90vw,720px));height:auto;overflow:visible}
-#loader .ld-bar{fill:var(--navy,#12223d);animation:ld-bar .42s cubic-bezier(.2,.9,.25,1.15) both}
-#loader .ld-l{animation:ld-letter .4s cubic-bezier(.2,.8,.2,1) both}
+.ld-logo{position:relative;width:var(--logo-loader,min(90vw,720px));aspect-ratio:1736/263}
+/* the client's logo file, cut into letters and three bars so the bars can fly in */
+.ld-logo img{position:absolute;inset:0;width:100%;height:100%}
+#loader .ld-bar{animation:ld-bar .42s cubic-bezier(.2,.9,.25,1.15) both}
+#loader .ld-l{clip-path:polygon(0 0,56.567% 0,56.567% 100%,70.104% 100%,70.104% 0,100% 0,100% 100%,0 100%);animation:ld-letter .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes ld-bar{from{opacity:0;transform:translateX(-260px)}40%{opacity:1}to{opacity:1;transform:none}}
 @keyframes ld-letter{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
 @keyframes ld-lift{to{transform:translateY(-100%);visibility:hidden}}
@@ -27,8 +29,15 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 </script>
 <title>FITWERZ | Wear the Unexpected</title>
 <meta name="description" content="Wear the Unexpected | Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f7f5'/%3E%3Cpath fill='%2312223d' d='M11 5h18l-1.5 5h-18zM8 13.5h18l-1.5 5h-18zM5 22h18l-1.5 5h-18z'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/img/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="FITWERZ | Wear the Unexpected">
+<meta property="og:image" content="https://fitwerz-site.vercel.app/assets/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/montserrat-extrabold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/img/logo.png">
 <link rel="preload" as="image" href="assets/img/hero-man.webp" imagesrcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" imagesizes="(max-width:760px) 88vw, 46vw">
 <link rel="stylesheet" href="css/styles.css">
 <script defer src="js/vendor/gsap.min.js"></script>
@@ -40,34 +49,19 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <body>
 
 <div id="loader" aria-hidden="true">
-  <svg viewBox="0 0 680 100">
-    <g fill="currentColor">
-      <path class="ld-l" style="animation-delay:.72s" d="M0 0H58V13H13V43H50V56H13V100H0Z"/>
-      <path class="ld-l" style="animation-delay:.66s" d="M92 0h13v100H92Z"/>
-      <path class="ld-l" style="animation-delay:.6s" d="M138 0h74v13h-30.5v87h-13V13H138Z"/>
-      <path class="ld-l" style="animation-delay:.54s" d="M240 0h14l21 74 23-74h14l23 74 21-74h14l-28 100h-13l-24-76-24 76h-13Z"/>
-      <path class="ld-l" style="animation-delay:.6s" fill-rule="evenodd" d="M517 0h39c17 0 28 12 28 29 0 14-8 24-20 27l22 44h-15l-20-42h-21v42h-13ZM530 13v32h25c10 0 16-6 16-16s-6-16-16-16Z"/>
-      <path class="ld-l" style="animation-delay:.66s" d="M614 0h64v12l-48 75h49v13h-67V88l49-75h-47Z"/>
-    </g>
-    <path class="ld-bar" style="animation-delay:.05s" d="M427 0h62l-5 20h-62Z"/>
-    <path class="ld-bar" style="animation-delay:.18s" d="M417 40h62l-5 20h-62Z"/>
-    <path class="ld-bar" style="animation-delay:.31s" d="M407 80h62l-5 20h-62Z"/>
-  </svg>
+  <div class="ld-logo">
+    <img class="ld-l" style="animation-delay:.6s" src="assets/img/logo.png" alt="">
+    <img class="ld-bar" style="animation-delay:.05s;clip-path:inset(0 29.896% 71.5% 56.567%)" src="assets/img/logo.png" alt="">
+    <img class="ld-bar" style="animation-delay:.18s;clip-path:inset(28.5% 29.896% 29.5% 56.567%)" src="assets/img/logo.png" alt="">
+    <img class="ld-bar" style="animation-delay:.31s;clip-path:inset(70.5% 29.896% 0 56.567%)" src="assets/img/logo.png" alt="">
+  </div>
 </div>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="wordmark" viewBox="0 0 680 100">
-    <path fill="currentColor" d="M0 0H58V13H13V43H50V56H13V100H0ZM92 0h13v100H92ZM138 0h74v13h-30.5v87h-13V13H138ZM240 0h14l21 74 23-74h14l23 74 21-74h14l-28 100h-13l-24-76-24 76h-13ZM614 0h64v12l-48 75h49v13h-67V88l49-75h-47Z"/>
-    <path fill="currentColor" fill-rule="evenodd" d="M517 0h39c17 0 28 12 28 29 0 14-8 24-20 27l22 44h-15l-20-42h-21v42h-13ZM530 13v32h25c10 0 16-6 16-16s-6-16-16-16Z"/>
-    <path class="e1" style="fill:var(--logo-e,var(--navy,#12223d))" d="M427 0h62l-5 20h-62Z"/><path class="e2" style="fill:var(--logo-e,var(--navy,#12223d))" d="M417 40h62l-5 20h-62Z"/><path class="e3" style="fill:var(--logo-e,var(--navy,#12223d))" d="M407 80h62l-5 20h-62Z"/>
-  </symbol>
-</svg>
 
 <a class="skip" href="#collection">Skip to collection</a>
 <div class="announce">Launch preview <span>&middot; Designed for everyday confidence</span></div>
 
 <header class="header">
-  <a class="brand" href="#top" aria-label="FITWERZ home"><svg viewBox="0 0 680 100"><use href="#wordmark"/></svg></a>
+  <a class="brand" href="#top" aria-label="FITWERZ home"><img src="assets/img/logo.png" width="1736" height="263" alt=""></a>
   <nav id="main-nav" aria-label="Main">
     <a href="#collection" data-category="All">Shop all</a>
     <a href="#collection" data-category="Trunks">Trunks</a>
@@ -87,7 +81,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <main id="top">
 <section class="hero">
   <div class="hero-copy">
-    <p class="eyebrow"><span class="mark"><i></i><i></i><i></i></span>Premium men's essentials</p>
+    <p class="eyebrow"><span class="mark"></span>Premium men's essentials</p>
     <h1><span class="line"><span>Wear the</span></span> <span class="line"><span class="blue">Unexpected</span></span></h1>
     <p class="hero-text">Confidence starts with comfort. Discover innerwear made for the way you move, work and live.</p>
     <div class="hero-actions">
@@ -111,16 +105,16 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 </div>
 
 <section class="values" aria-label="Collection design goals">
-  <div><span class="mark"><i></i><i></i><i></i></span><strong>Thoughtful fit</strong><small>Designed around movement</small></div>
-  <div><span class="mark"><i></i><i></i><i></i></span><strong>Everyday comfort</strong><small>Fabric-first essentials</small></div>
-  <div><span class="mark"><i></i><i></i><i></i></span><strong>Signature E</strong><small>Distinctive minimal styling</small></div>
-  <div><span class="mark"><i></i><i></i><i></i></span><strong>Personal guidance</strong><small>Find what suits you</small></div>
+  <div><span class="mark"></span><strong>Thoughtful fit</strong><small>Designed around movement</small></div>
+  <div><span class="mark"></span><strong>Everyday comfort</strong><small>Fabric-first essentials</small></div>
+  <div><span class="mark"></span><strong>Signature E</strong><small>Distinctive minimal styling</small></div>
+  <div><span class="mark"></span><strong>Personal guidance</strong><small>Find what suits you</small></div>
 </section>
 
 <section class="section" id="collection" aria-labelledby="collection-title">
   <div class="section-top">
     <div>
-      <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>The collection</p>
+      <p class="kicker"><span class="mark"></span>The collection</p>
       <h2 id="collection-title"><span class="u">Essentials. Elevated.</span></h2>
       <p class="muted">Explore the proposed launch range. Product imagery is illustrative.</p>
       <p class="price-note">Prices are sample prices until launch.</p>
@@ -154,7 +148,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <section class="section fit" id="fit" aria-labelledby="fit-title">
   <div class="fit-panel">
     <div>
-      <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>Fit finder</p>
+      <p class="kicker"><span class="mark"></span>Fit finder</p>
       <h2 id="fit-title"><span class="u">Not sure?</span><br>Let's find your fit.</h2>
       <p class="muted">Answer a few questions in a short chat. It suggests a size and an essential for you, and tells you why.</p>
       <button class="btn primary" data-act="fit">Start my fit finder</button>
@@ -184,7 +178,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <section class="section" id="fabric" aria-labelledby="fabric-title">
   <div class="section-top"><div>
-    <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>The details matter</p>
+    <p class="kicker"><span class="mark"></span>The details matter</p>
     <h2 id="fabric-title"><span class="u">Know what you wear.</span></h2>
     <p class="muted">Compare the proposed fabrics. Close-ups are illustrative.</p>
   </div></div>
@@ -203,7 +197,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <section class="ask" aria-labelledby="ask-title">
   <div>
-    <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>Your shopping guide</p>
+    <p class="kicker"><span class="mark"></span>Your shopping guide</p>
     <h2 id="ask-title"><span class="u">Ask Fitwerz</span></h2>
     <p class="muted">Quick answers on size, fabric, style or gift packs. A simple on-page guide, not live AI.</p>
   </div>
@@ -212,7 +206,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <section class="section faq" id="faq" aria-labelledby="faq-title">
   <div>
-    <p class="kicker"><span class="mark"><i></i><i></i><i></i></span>Need to know</p>
+    <p class="kicker"><span class="mark"></span>Need to know</p>
     <h2 id="faq-title">Questions, <span class="u">answered.</span></h2>
   </div>
   <div>
@@ -227,7 +221,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <footer>
   <div class="footer-grid">
     <div>
-      <a class="brand" href="#top" aria-label="FITWERZ home"><svg viewBox="0 0 680 100"><use href="#wordmark"/></svg></a>
+      <a class="brand" href="#top" aria-label="FITWERZ home"><img src="assets/img/logo-white.png" width="1736" height="263" alt=""></a>
       <h3 data-tagline>Wear the Unexpected</h3>
       <p>Men's innerwear. A more considered everyday.</p>
     </div>
@@ -243,7 +237,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <dialog id="info-dialog" class="modal" aria-label="Checkout and information"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
 <dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div class="drawer-head"><h2 id="drawer-title">Your bag</h2><button class="close" data-close aria-label="Close">&times;</button></div><div class="body"></div></dialog>
 <dialog id="chat-dialog" class="chat" aria-label="Ask Fitwerz">
-  <div class="chat-head"><span class="mark"><i></i><i></i><i></i></span><div><b>Ask Fitwerz</b><small>Rule-based guide &middot; English / &#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</small></div><button class="close" data-close aria-label="Close">&times;</button></div>
+  <div class="chat-head"><span class="mark"></span><div><b>Ask Fitwerz</b><small>Rule-based guide &middot; English / &#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</small></div><button class="close" data-close aria-label="Close">&times;</button></div>
   <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
   <div class="chat-chips">
     <button data-chat="Help me find my size">Find my size</button>

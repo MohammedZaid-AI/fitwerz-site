@@ -5,8 +5,8 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// moving strip: blue bars and the tagline, in two identical halves so the CSS loop is seamless
-const unit = `<span class="mark"><i></i><i></i><i></i></span><b>${window.FITWERZ.tagline}</b>`;
+// moving strip: the logo's bars and the tagline, in two identical halves so the CSS loop is seamless
+const unit = `<span class="mark"></span><b>${window.FITWERZ.tagline}</b>`;
 const half = `<span>${unit.repeat(calm ? 1 : 12)}</span>`;
 $('#marquee').innerHTML = calm ? half : half + half;
 

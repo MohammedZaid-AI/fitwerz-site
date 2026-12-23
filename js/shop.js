@@ -100,7 +100,7 @@ const cards = new Map(products.map(p => {
     <div class="card-media">
       <button data-product="${p.id}" aria-label="View ${p.name}"><img src="${img(p)}" loading="lazy" width="880" height="733" alt="${p.name}"></button>
       <span class="badge">${p.badge}</span>
-      <span class="corner" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="corner mark" aria-hidden="true"></span>
     </div>
     <button class="heart" data-save="${p.id}">${HEART}</button>
     <h3><button data-product="${p.id}">${p.name}</button></h3>

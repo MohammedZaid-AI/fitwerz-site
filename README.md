@@ -14,7 +14,7 @@ Without a key, or if Groq fails, the page uses the quick form instead.
 
 - Model: the `MODEL` line at the top of `api/fit.js`.
 - Tagline, products, prices and size chart: `js/data.js`. `index.html` holds fallback copies of the tagline for search engines.
-- Logo sizes: the variables at the top of `css/styles.css`.
+- Logo: `assets/img/logo.png` (light backgrounds) and `logo-white.png` (dark), made from the client's `Logo.png`; `favicon.png` and `share.png` are cut from the same art. Never redraw it in code. Sizes: the variables at the top of `css/styles.css`.
 
 ## Vercel
 Add `GROQ_API_KEY` under Project Settings > Environment Variables, then deploy. The server function is `api/fit.js`.
