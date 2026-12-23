@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f7f7f5">
 <meta name="color-scheme" content="light">
-<!-- First paint: white, plus the loader. Pure CSS, so it always finishes. -->
+<!-- First paint: soft white, plus the loader. Pure CSS, so it always finishes. Fallback colours mirror css/styles.css. -->
 <style>
-html,body{background:#ffffff;margin:0}
-#loader{position:fixed;inset:0;z-index:1000;background:#ffffff;display:grid;place-items:center;color:#151b26;animation:ld-lift .5s cubic-bezier(.76,0,.24,1) 1.55s forwards}
+html,body{background:var(--bg,#f7f7f5);margin:0}
+#loader{position:fixed;inset:0;z-index:1000;background:var(--bg,#f7f7f5);display:grid;place-items:center;color:var(--ink,#151b26);animation:ld-lift .5s cubic-bezier(.76,0,.24,1) 1.55s forwards}
 #loader svg{width:var(--logo-loader,min(90vw,720px));height:auto;overflow:visible}
-#loader .ld-bar{fill:#0874f5;animation:ld-bar .42s cubic-bezier(.2,.9,.25,1.15) both}
+#loader .ld-bar{fill:var(--navy,#12223d);animation:ld-bar .42s cubic-bezier(.2,.9,.25,1.15) both}
 #loader .ld-l{animation:ld-letter .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes ld-bar{from{opacity:0;transform:translateX(-260px)}40%{opacity:1}to{opacity:1;transform:none}}
 @keyframes ld-letter{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
@@ -27,7 +27,7 @@ html,body{background:#ffffff;margin:0}
 </script>
 <title>FITWERZ | Wear the Unexpected</title>
 <meta name="description" content="Wear the Unexpected | Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ffffff'/%3E%3Cpath fill='%230874f5' d='M11 5h18l-1.5 5h-18zM8 13.5h18l-1.5 5h-18zM5 22h18l-1.5 5h-18z'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f7f7f5'/%3E%3Cpath fill='%2312223d' d='M11 5h18l-1.5 5h-18zM8 13.5h18l-1.5 5h-18zM5 22h18l-1.5 5h-18z'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/montserrat-extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/hero-man.webp" imagesrcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" imagesizes="(max-width:760px) 88vw, 46vw">
 <link rel="stylesheet" href="css/styles.css">
@@ -59,7 +59,7 @@ html,body{background:#ffffff;margin:0}
   <symbol id="wordmark" viewBox="0 0 680 100">
     <path fill="currentColor" d="M0 0H58V13H13V43H50V56H13V100H0ZM92 0h13v100H92ZM138 0h74v13h-30.5v87h-13V13H138ZM240 0h14l21 74 23-74h14l23 74 21-74h14l-28 100h-13l-24-76-24 76h-13ZM614 0h64v12l-48 75h49v13h-67V88l49-75h-47Z"/>
     <path fill="currentColor" fill-rule="evenodd" d="M517 0h39c17 0 28 12 28 29 0 14-8 24-20 27l22 44h-15l-20-42h-21v42h-13ZM530 13v32h25c10 0 16-6 16-16s-6-16-16-16Z"/>
-    <path class="e1" style="fill:var(--logo-e,#0874f5)" d="M427 0h62l-5 20h-62Z"/><path class="e2" style="fill:var(--logo-e,#0874f5)" d="M417 40h62l-5 20h-62Z"/><path class="e3" style="fill:var(--logo-e,#0874f5)" d="M407 80h62l-5 20h-62Z"/>
+    <path class="e1" style="fill:var(--logo-e,var(--navy,#12223d))" d="M427 0h62l-5 20h-62Z"/><path class="e2" style="fill:var(--logo-e,var(--navy,#12223d))" d="M417 40h62l-5 20h-62Z"/><path class="e3" style="fill:var(--logo-e,var(--navy,#12223d))" d="M407 80h62l-5 20h-62Z"/>
   </symbol>
 </svg>
 
@@ -251,7 +251,7 @@ html,body{background:#ffffff;margin:0}
     <button data-chat="Compare cotton and modal">Compare fabrics</button>
     <button data-chat="&#3374;&#3378;&#3375;&#3390;&#3379;&#3330; &#3384;&#3385;&#3390;&#3375;&#3330;">&#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</button>
   </div>
-  <form id="chat-form"><input id="chat-input" placeholder="Ask about fit, fabric or products" aria-label="Your question" required maxlength="300" autocomplete="off"><button aria-label="Send">&#8593;</button></form>
+  <form id="chat-form"><input id="chat-input" placeholder="Ask about fit or fabric" aria-label="Your question" required maxlength="300" autocomplete="off"><button aria-label="Send">&#8593;</button></form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
