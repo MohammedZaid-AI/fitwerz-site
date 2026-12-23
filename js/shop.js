@@ -347,15 +347,16 @@ function recommend(a) {
   if (a.category === 'Packs') return byId(a.routine === 'Gift' ? 'pack' : 'trio');
   if (a.category === 'Vests') return byId('vest');
   if (a.category === 'Briefs') return byId('brief');
-  return byId(a.feel === 'Smooth & light' ? 'modal' : 'trunk');
+  return byId(a.fabric === fabrics.micromodal ? 'modal' : 'trunk');
 }
 const options = (name, rows) => `<div class="choice-grid">${rows.map(([v, sub]) =>
   `<label class="chip"><input type="radio" name="${name}" value="${v}"${fit[name] === v ? ' checked' : ''}><span>${v}<small>${sub}</small></span></label>`).join('')}</div>`;
 
 function openForm(cat, note = '', messages = []) {
   stopChat();
-  const base = profile || { category: 'Trunks', measure: 32, unit: 'in', feel: 'Regular', routine: 'Everyday' };
+  const base = profile || { category: 'Trunks', measure: 32, unit: 'in', fabric: fabrics.polyamide, routine: 'Everyday' };
   fit = { ...base, category: ['Trunks', 'Briefs', 'Vests', 'Packs'].includes(cat) ? cat : base.category, step: 0, note };
+  if (!fit.fabric) fit.fabric = fabrics.polyamide; // profiles saved before the fabric question
   // carry over a measurement already typed in the chat
   const typed = messages.filter(m => m.role === 'user').map(m => m.content).join(' ').match(/(\d{2,3}(?:\.\d+)?)\s*(cm)?/i);
   if (typed) { fit.measure = +typed[1]; fit.unit = typed[2] ? 'cm' : 'in'; }
@@ -374,16 +375,16 @@ function renderFit() {
     <div class="field"><label>Measurement<input name="measure" type="number" inputmode="decimal" step="0.1" value="${fit.measure}"></label>
     <label>Unit<select name="unit"><option value="in"${fit.unit === 'in' ? ' selected' : ''}>Inches</option><option value="cm"${fit.unit === 'cm' ? ' selected' : ''}>Centimetres</option></select></label></div>
     <div class="notice">Proposed range: ${min} to ${max.at(-1)} in (${cm(min)} to ${cm(max.at(-1))} cm). Final supplier chart pending.</div>${nav('Continue')}`;
-  if (fit.step === 2) html = `<h2>What feels right?</h2><fieldset><legend>Feel</legend>${options('feel', [['Regular', 'Classic everyday'], ['Smooth & light', 'Soft, drapey fabric']])}</fieldset>
+  if (fit.step === 2) html = `<h2>Almost there</h2>${fit.category !== 'Trunks' ? '' : `<fieldset><legend>Fabric</legend>${options('fabric', [[fabrics.polyamide, 'Signature trunk'], [fabrics.micromodal, 'Airsoft trunk']])}</fieldset>`}
     <fieldset><legend>Routine</legend>${options('routine', [['Everyday', 'Work and home'], ['Active', 'Walking and moving'], ['Gift', 'For someone else']])}</fieldset>${nav('Reveal my match')}`;
   if (fit.step === 3) {
     const size = computeSize(fit), p = recommend(fit);
-    profile = { category: fit.category, measure: fit.measure, unit: fit.unit, feel: fit.feel, routine: fit.routine, size };
+    profile = { category: fit.category, measure: fit.measure, unit: fit.unit, fabric: fit.fabric, routine: fit.routine, size };
     write('profile', profile);
     saveMatch(p.id, size);
     profileNote();
     html = `<h2>Your match</h2><div class="result">${size ? `<span class="muted">Suggested ${chest ? 'chest' : 'waist'} size</span><div class="big-size">${size}</div>` : '<h3>Outside the proposed size range</h3>'}
-      <p>Based on ${fit.measure} ${fit.unit}, ${fit.feel.toLowerCase()} feel and ${fit.routine.toLowerCase()} routine.</p></div>
+      <p>Based on ${fit.measure} ${fit.unit}, ${fit.category === 'Trunks' ? `${fit.fabric}, ` : ''}${fit.routine.toLowerCase()} routine.</p></div>
       <div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${p.material}</p></div><b>${money(p.price)}</b></div>
       <div class="notice">Indicative sizing only. Check the final size chart before buying.</div>
       <div class="step-actions"><button type="button" class="btn outline" data-act="fit-restart">Start again</button><button type="button" class="btn primary" data-product="${p.id}" data-size="${size || ''}">View my match</button></div>`;
@@ -393,7 +394,7 @@ function renderFit() {
 }
 function readFit(form) {
   const data = new FormData(form);
-  for (const key of ['category', 'feel', 'routine', 'unit']) if (data.has(key)) fit[key] = data.get(key);
+  for (const key of ['category', 'fabric', 'routine', 'unit']) if (data.has(key)) fit[key] = data.get(key);
   if (data.has('measure')) fit.measure = Number(data.get('measure'));
 }
 function nextFit(form) {
@@ -545,15 +546,21 @@ function answer(q) {
     return found.length ? [`Sample prices until launch:\n${found.map(p => `${p.name}: ${money(p.price)}`).join('\n')}`, found.slice(0, 3).map(p => view(p.id))]
       : [`Nothing in the proposed range is within ${money(max)}.`, [browse()]];
   }
-  if (/modal|fabric|cotton|elastane|material|compare/.test(t)) return ['Combed cotton is soft and absorbent for a classic feel. Cotton stretch adds elastane for a closer fit. Modal blends feel smooth and drapey. These proposed fabrics are not yet verified.', [view('vest'), view('trunk'), view('modal')]];
-  if (/kerala|summer|hot|humid|sweat|gym|active|workout/.test(t)) return ['For warm, humid days, a light fit and a breathable fabric help. Cotton vests and cotton-stretch trunks are the proposed everyday options. Breathability depends on the final fabric.', [view('vest'), view('trunk')]];
+  if (/bamboo|polyamide|modal|cotton|stretch|elastane|fabric|material|compare/.test(t)) {
+    const made = key => products.filter(p => p.fabric.includes(key));
+    const asked = Object.keys(fabrics).filter(key => t.includes(key === 'micromodal' ? 'modal' : key));
+    const keys = asked.length ? asked : Object.keys(fabrics);
+    return [`${keys.map(key => `${fabrics[key]}: ${made(key).map(p => p.name).join(', ')}.`).join('\n')}\nThese are proposed fabrics. We do not have full descriptions yet, so we cannot say which is best. Please check with the team on WhatsApp.`,
+      keys.map(key => view(made(key)[0].id))];
+  }
+  if (/kerala|summer|hot|humid|sweat|gym|active|workout/.test(t)) return ['The vest and the signature trunk are the proposed everyday options. We do not have fabric details on warm weather yet.', [view('vest'), view('trunk')]];
   if (/gift|pack|bundle|\bset\b/.test(t)) return [`The Essentials Set has a vest, brief and kerchief (${price('pack')}). The Trunks Trio is a three-pack (${price('trio')}).`, [view('pack'), view('trio')]];
   if (/brief/.test(t)) return [byId('brief').description, [view('brief'), browse('Briefs')]];
   if (/vest|banian/.test(t)) return [byId('vest').description, [view('vest'), browse('Vests')]];
   if (/trunk|boxer|underwear|recommend/.test(t)) return [byId('trunk').description, [view('trunk'), browse('Trunks'), fitAction]];
   if (/thank/.test(t)) return [`You’re welcome. ${tagline}`];
   if (/\b(hi|hello|hey)\b/.test(t)) return ['Hello. Looking for trunks, briefs, vests, fabric advice or a size?', [fitAction, browse()]];
-  return ['I can help with product types, fabrics, sample prices, sizing and demo orders. Try “waist 32 inches”, “cotton vs modal” or “under ₹500”.', [fitAction, browse()]];
+  return ['I can help with product types, fabrics, sample prices, sizing and demo orders. Try “waist 32 inches”, “which fabric” or “under ₹500”.', [fitAction, browse()]];
 }
 function send(q) {
   q = q.trim();
