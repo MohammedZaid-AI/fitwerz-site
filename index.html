@@ -81,21 +81,21 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <main id="top">
 <section class="hero">
-  <!-- decoration only. js/fx.js attaches the sources after the loader, and never for reduced motion or Data Saver -->
+  <!-- the video carries its own headline, so the page's h1 is for screen readers only.
+       js/fx.js attaches the source after the loader, and never for reduced motion or Data Saver -->
+  <h1 class="sr-only" data-tagline>Wear the Unexpected</h1>
   <div class="hero-media" aria-hidden="true">
     <video class="hero-video" muted autoplay loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-      <source data-src="assets/video/hero.webm" type="video/webm">
       <source data-src="assets/video/hero.mp4" type="video/mp4">
     </video>
   </div>
-  <div class="hero-copy">
-    <p class="eyebrow"><span class="mark"></span>Premium men's essentials</p>
-    <h1><span class="line"><span>Wear the</span></span> <span class="line"><span>Unexpected</span></span></h1>
-    <p class="hero-text">Confidence starts with comfort. Discover innerwear made for the way you move, work and live.</p>
-    <div class="hero-actions">
-      <a href="#collection" class="btn primary">Explore collection</a>
-      <button class="btn outline" data-act="size-guide" aria-haspopup="dialog">Find my fit <span aria-hidden="true">&#10022;</span></button>
-    </div>
+  <button type="button" class="hero-toggle" aria-label="Pause background video" hidden>
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg>
+  </button>
+  <div class="hero-actions">
+    <a href="#collection" class="btn primary">Explore collection</a>
+    <button class="btn outline" data-act="size-guide" aria-haspopup="dialog">Find my fit <span aria-hidden="true">&#10022;</span></button>
   </div>
 </section>
 

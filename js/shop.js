@@ -727,8 +727,6 @@ $('#search').addEventListener('input', () => { matchId = null; applyFilters(); }
 
 /* tagline: written once in data.js */
 $$('[data-tagline]').forEach(el => { el.textContent = tagline; });
-const words = tagline.split(' '), lastWord = words.pop();
-$$('.hero h1 .line>span').forEach((el, i) => { el.textContent = i ? lastWord : words.join(' '); });
 document.title = `FITWERZ | ${tagline}`;
 $('meta[name=description]').content = `${tagline} | Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.`;
 

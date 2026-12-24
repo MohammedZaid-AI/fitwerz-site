@@ -19,23 +19,33 @@ loader.addEventListener('animationend', e => { if (e.target === loader) loader.r
   const video = $('.hero-video'), sources = [...video.querySelectorAll('source')];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const net = navigator.connection || {};
-  let ready = false, onScreen = true;
+  const toggle = $('.hero-toggle');
+  let ready = false, onScreen = true, userPaused = false;
+  const paint = () => {
+    toggle.classList.toggle('paused', video.paused);
+    toggle.setAttribute('aria-label', `${video.paused ? 'Play' : 'Pause'} background video`);
+  };
   const sync = () => {
     if (!ready) return;
     const attached = sources[0].hasAttribute('src');
     if (still.matches) {                 // back to the poster
+      toggle.hidden = true;
       if (attached) { sources.forEach(s => s.removeAttribute('src')); video.load(); }
       return;
     }
-    if (!onScreen || document.hidden) return video.pause();
+    if (!onScreen || document.hidden || userPaused) return video.pause();
     if (!attached) {
       if (net.saveData || /2g|3g/.test(net.effectiveType || '')) return;
       sources.forEach(s => { s.src = s.dataset.src; });
       video.muted = true;
       video.load();
     }
-    video.play().catch(() => {});        // autoplay blocked: the poster stays
+    toggle.hidden = false;
+    video.play().catch(paint);           // autoplay blocked: the poster stays, with a play button
   };
+  video.addEventListener('play', paint);
+  video.addEventListener('pause', paint);
+  toggle.addEventListener('click', () => { userPaused = !video.paused; sync(); });
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe($('.hero'));
   document.addEventListener('visibilitychange', sync);
   still.addEventListener('change', sync);
@@ -50,12 +60,10 @@ gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 document.documentElement.classList.add('js-anim');
 
-/* 2. hero: headline line by line, starting as the loader lifts */
+/* 2. hero: the buttons rise in as the loader lifts */
 const lift = loader.getAnimations ? loader.getAnimations().find(a => a.animationName === 'ld-lift') : null;
 const wait = lift && getComputedStyle(loader).display !== 'none' ? Math.max(0, 1.65 - (lift.currentTime || 0) / 1000) : 0;
-gsap.timeline({ delay: wait, defaults: { ease: 'power4.out' } })
-  .from('.hero .line>span', { yPercent: 115, duration: 1.1, stagger: .16 })
-  .from('.hero .eyebrow, .hero-text, .hero-actions', { y: 24, autoAlpha: 0, duration: .8, stagger: .1 }, .25);
+gsap.from('.hero-actions', { y: 24, autoAlpha: 0, duration: .8, delay: wait, ease: 'power4.out' });
 
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 if (fine) {
