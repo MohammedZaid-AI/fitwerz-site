@@ -2,3 +2,5 @@
 !.env.example
 dev-server.mjs
 README.md
+# the 17 MB original video; the site uses the copies in assets/video/
+assets/videos/

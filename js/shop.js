@@ -1,8 +1,8 @@
-/* Shop: collection, product popup, fit finder, bag, saved, demo checkout and guide.
+/* Shop: collection, product popup, size guide, fit finder, bag, saved, demo checkout and guide.
    Bag, saved items and orders stay in localStorage. The only network call is the AI fit chat (api/fit). */
 (() => {
 'use strict';
-const { tagline, products, sizes, sizeChart, colors, contact, fabrics } = window.FITWERZ;
+const { tagline, products, sizes, sizeChart, recommendedSize, colors, contact, fabrics } = window.FITWERZ;
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const byId = id => products.find(p => p.id === id);
@@ -34,9 +34,10 @@ let saved = list(read('saved', [])).filter(byId);
 let orders = list(read('orders', [])).filter(o => o && Array.isArray(o.items) && o.items.every(validLine) && Number.isFinite(o.total));
 let profile = read('profile', null);
 if (!profile || typeof profile.category !== 'string' || !Number.isFinite(profile.measure)) profile = null;
-let match = read('match', null); // last recommendation, from the chat or the quick form
+// last recommendation, from the chat or the quick form. v2: sizes saved from the old chart are ignored
+let match = read('match-v2', null);
 if (!match || !byId(match.id) || !sizes.includes(match.size)) match = null;
-const saveMatch = (id, size) => { match = size ? { id, size } : null; write('match', match); profileNote(); };
+const saveMatch = (id, size) => { match = size ? { id, size } : null; write('match-v2', match); };
 
 /* ---------- small UI helpers ---------- */
 let toastTimer;
@@ -87,6 +88,7 @@ const grid = $('#grid');
 let category = 'All';
 let matchId = null;
 let fabric = null; // set by the fabric section; combines with the tabs, search and sort
+let picked = null; // category chosen from the category cards: shown in the chip
 
 const swatches = p => {
   const names = Object.keys(p.images);
@@ -146,20 +148,22 @@ function applyFilters() {
   $$('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.category === category));
   $('#empty').hidden = shown.length > 0;
   $('#result-info').textContent = `${shown.length} ${shown.length === 1 ? 'product' : 'products'}${query ? ` matching “${query}”` : ''}`;
-  $('#fabric-chip').hidden = !fabric;
-  $('#fabric-chip b').textContent = fabric ? fabrics[fabric] : '';
+  const chip = fabric ? fabrics[fabric] : picked && picked === category ? picked : '';
+  $('#fabric-chip').hidden = !chip;
+  $('#fabric-chip b').textContent = chip;
   $('#empty-text').textContent = fabric ? `Nothing in ${fabrics[fabric]}${category === 'All' ? '' : ` under ${category}`}${query ? ` matching “${query}”` : ''} yet.` : 'Try a style, fabric or colour.';
   document.dispatchEvent(new CustomEvent('fitwerz:filtered', { detail: added }));
 }
 function setCategory(value, keepFabric) {
   category = value;
   if (!keepFabric) fabric = null;
+  picked = null;
   matchId = null;
   $('#search').value = '';
   applyFilters();
 }
 
-/* ---------- fabric filter ---------- */
+/* ---------- filters chosen outside the collection (fabric and category cards) ---------- */
 const title = $('#collection-title');
 title.tabIndex = -1;
 const toTitle = () => { scrollToId('collection-title'); title.focus({ preventScroll: true }); };
@@ -177,10 +181,11 @@ function flash() {
   };
   wait();
 }
-function showFabric(key) {
-  category = 'All';
+function showOnly(cat, key) {
+  category = cat;
   matchId = null;
   fabric = key;
+  picked = cat === 'All' ? null : cat;
   $('#search').value = '';
   applyFilters();
   toTitle();
@@ -211,7 +216,7 @@ function openProduct(id, size, vest, colour) {
         : `<input type="hidden" name="color" value="${color}">`}
       <fieldset><legend>${isSet ? 'Brief waist size' : 'Size'}</legend>${chips('size', sizes, preset)}</fieldset>
       ${isSet ? `<fieldset><legend>Vest chest size</legend>${chips('vest', sizes, vest || '')}</fieldset>` : ''}
-      <button type="button" class="text-btn" data-act="fit" data-cat="${p.category}">Not sure of your size? Find my fit</button>
+      <button type="button" class="text-btn" data-act="size-guide" data-cat="${p.category}">Not sure of your size? Find my fit</button>
       <p class="form-error" role="alert"></p>
       <button class="btn primary full">Add to bag &middot; ${money(p.price)}</button>
       <ul class="features">${p.features.map(f => `<li>${f}</li>`).join('')}<li>Indicative specifications, not verified product claims.</li></ul>
@@ -327,10 +332,34 @@ function openPrivacy() {
 }
 function clearData() {
   bag = []; saved = []; orders = []; profile = null; match = null;
-  write('bag', bag); write('saved', saved); write('orders', orders); write('profile', null); write('match', null);
-  updateCounts(); syncHearts(); setCategory('All'); profileNote();
+  write('bag', bag); write('saved', saved); write('orders', orders); write('profile', null); write('match-v2', null);
+  updateCounts(); syncHearts(); setCategory('All');
   info.close();
   toast('Demo data cleared');
+}
+
+/* ---------- size guide popup: inches only, nothing is stored or sent ---------- */
+const sizeDialog = $('#size-dialog'), sizeForm = $('#size-form');
+function updateSizeLabel() {
+  const vest = sizeForm.type.value === 'chest';
+  $('#size-label').textContent = `${vest ? 'Chest' : 'Waist'} measurement (inches)`;
+  sizeForm.measure.placeholder = vest ? 'e.g. 39' : 'e.g. 32';
+  $('#size-result').textContent = '';
+}
+function openSizeGuide(el) {
+  sizeForm.reset();
+  sizeForm.type.value = el.dataset.cat === 'Vests' ? 'chest' : 'waist';
+  updateSizeLabel();
+  // opened from the product popup it stacks on top, so the chosen colour and size are kept.
+  // A link in the phone menu is hidden once the menu closes, so focus goes back to the menu button
+  if (!$('dialog[open]')) returnTo = el.closest('#main-nav') && nav.classList.contains('open') ? menuBtn : el;
+  sizeDialog.showModal();
+}
+function showSize() {
+  const size = recommendedSize(sizeForm.type.value, Number(sizeForm.measure.value));
+  $('#size-result').textContent = size
+    ? `Suggested preview size: ${size}. Confirm with the final FITWERZ garment size chart before purchase.`
+    : 'Please enter a measurement within the proposed size range (waist 28 to 42 in or chest 34 to 48 in).';
 }
 
 /* ---------- fit finder ---------- */
@@ -338,10 +367,7 @@ const fitDialog = $('#fit-dialog');
 let fit;
 function computeSize(a) {
   const inches = a.unit === 'cm' ? a.measure / 2.54 : a.measure;
-  const vest = a.category === 'Vests';
-  const { min, max } = sizeChart[vest ? 'chest' : 'waist'];
-  if (inches < min || inches > max.at(-1) + .05) return null;
-  return sizes[max.findIndex(t => inches <= t + .05)];
+  return recommendedSize(a.category === 'Vests' ? 'chest' : 'waist', inches);
 }
 function recommend(a) {
   if (a.category === 'Packs') return byId(a.routine === 'Gift' ? 'pack' : 'trio');
@@ -364,8 +390,7 @@ function openForm(cat, note = '', messages = []) {
 }
 function renderFit() {
   const chest = fit.category === 'Vests';
-  const { min, max } = sizeChart[chest ? 'chest' : 'waist'];
-  const cm = n => Math.round(n * 2.54);
+  const cut = sizeChart[chest ? 'chest' : 'waist'], low = cut[0][0], high = cut.at(-1)[1];
   const bar = `${fit.note && !fit.step ? `<p class="notice ai-note" role="status">${fit.note}</p>` : ''}<p class="kicker">Fit finder</p><div class="steps" role="img" aria-label="Step ${fit.step + 1} of 4">${[0, 1, 2, 3].map(i => `<i class="${i <= fit.step ? 'done' : ''}"></i>`).join('')}</div>`;
   const nav = next => `<p class="form-error" role="alert"></p><div class="step-actions">${fit.step ? '<button type="button" class="btn outline" data-act="fit-back">Back</button>' : '<span></span>'}<button class="btn primary">${next}</button></div>`;
   let html;
@@ -374,7 +399,7 @@ function renderFit() {
     <p class="muted">Run a soft tape around your ${chest ? 'fullest chest' : 'natural waist'}, without pulling tight.</p>
     <div class="field"><label>Measurement<input name="measure" type="number" inputmode="decimal" step="0.1" value="${fit.measure}"></label>
     <label>Unit<select name="unit"><option value="in"${fit.unit === 'in' ? ' selected' : ''}>Inches</option><option value="cm"${fit.unit === 'cm' ? ' selected' : ''}>Centimetres</option></select></label></div>
-    <div class="notice">Proposed range: ${min} to ${max.at(-1)} in (${cm(min)} to ${cm(max.at(-1))} cm). Final supplier chart pending.</div>${nav('Continue')}`;
+    <div class="notice">Proposed range: ${low} to ${high} in (${Math.ceil(low * 2.54)} to ${Math.floor(high * 2.54)} cm). Final supplier chart pending.</div>${nav('Continue')}`;
   if (fit.step === 2) html = `<h2>Almost there</h2>${fit.category !== 'Trunks' ? '' : `<fieldset><legend>Fabric</legend>${options('fabric', [[fabrics.polyamide, 'Signature trunk'], [fabrics.micromodal, 'Airsoft trunk']])}</fieldset>`}
     <fieldset><legend>Routine</legend>${options('routine', [['Everyday', 'Work and home'], ['Active', 'Walking and moving'], ['Gift', 'For someone else']])}</fieldset>${nav('Reveal my match')}`;
   if (fit.step === 3) {
@@ -382,7 +407,6 @@ function renderFit() {
     profile = { category: fit.category, measure: fit.measure, unit: fit.unit, fabric: fit.fabric, routine: fit.routine, size };
     write('profile', profile);
     saveMatch(p.id, size);
-    profileNote();
     html = `<h2>Your match</h2><div class="result">${size ? `<span class="muted">Suggested ${chest ? 'chest' : 'waist'} size</span><div class="big-size">${size}</div>` : '<h3>Outside the proposed size range</h3>'}
       <p>Based on ${fit.measure} ${fit.unit}, ${fit.category === 'Trunks' ? `${fit.fabric}, ` : ''}${fit.routine.toLowerCase()} routine.</p></div>
       <div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${p.material}</p></div><b>${money(p.price)}</b></div>
@@ -402,10 +426,6 @@ function nextFit(form) {
   if (fit.step === 1 && !(fit.measure > 0 && fit.measure <= 200)) { $('.form-error', form).textContent = 'Please enter a valid measurement.'; return; }
   fit.step++;
   renderFit();
-}
-function profileNote() {
-  const last = match || (profile && profile.size ? { id: recommend(profile).id, size: profile.size } : null);
-  $('#profile-note').textContent = last ? `Your saved recommendation: ${last.size} · ${byId(last.id).name}.` : 'No account needed. Chat answers go to an AI service. The quick form stays in this browser.';
 }
 
 /* ---------- AI fit chat: the default finder. The quick form above is the fallback. ---------- */
@@ -583,7 +603,7 @@ const actions = {
   search: () => { scrollToId('collection'); $('#search').focus({ preventScroll: true }); },
   saved: () => { renderSaved(); openDialog(drawer); },
   bag: openBag,
-  fit: el => openFit(el.dataset.cat),
+  'size-guide': openSizeGuide,
   'fit-back': el => { readFit(el.form); fit.step--; renderFit(); },
   'fit-restart': () => { fit.step = 0; renderFit(); },
   'fit-form': () => openForm(ai && ai.cat, '', ai ? ai.messages : []),
@@ -595,8 +615,8 @@ const actions = {
   clear: clearData,
   shop: () => { closeAll(); scrollToId('collection'); },
   'clear-filters': () => { setCategory('All'); toTitle(); },
-  recommend: () => {
-    if (!match && !profile) return openFit();
+  recommend: el => {
+    if (!match && !profile) return openSizeGuide(el);
     category = 'All'; fabric = null; $('#search').value = ''; matchId = match ? match.id : recommend(profile).id;
     applyFilters();
     toast('Your match is shown first');
@@ -612,11 +632,12 @@ document.addEventListener('click', e => {
   else if (d.product) openProduct(d.product, d.size, d.vest, d.color);
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
-  else if (d.fabric) showFabric(d.fabric);
+  else if (d.fabric) showOnly('All', d.fabric);
+  else if (d.shop) showOnly(d.shop, null);
   else if (d.qty) { const i = +d.qty; bag[i].qty += +d.delta; if (bag[i].qty < 1) bag.splice(i, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.remove) { bag.splice(+d.remove, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.chat) send(d.chat);
-  else if (d.act) actions[d.act](el);
+  else if (d.act) { if (el.tagName === 'A') e.preventDefault(); actions[d.act](el); }
   if (el.closest('#main-nav')) closeMenu();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { closeMenu(); menuBtn.focus(); } });
@@ -626,11 +647,13 @@ document.addEventListener('submit', e => {
   if (form.id === 'product-form') addToBag(form);
   if (form.id === 'checkout-form') placeOrder(form);
   if (form.id === 'fit-form') nextFit(form);
+  if (form.id === 'size-form') showSize();
   if (form.id === 'ai-form') sendFit($('#ai-input').value);
   if (form.id === 'chat-form') { send($('#chat-input').value); $('#chat-input').value = ''; }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'sort') applyFilters();
+  if (e.target.id === 'size-type') updateSizeLabel();
   const form = e.target.form;
   if (form && form.id === 'product-form') {
     $('.form-error', form).textContent = '';
@@ -638,9 +661,6 @@ document.addEventListener('change', e => {
   }
 });
 $('#search').addEventListener('input', () => { matchId = null; applyFilters(); });
-
-/* hero card prices come from data.js */
-$$('[data-price]').forEach(el => { el.textContent = money(byId(el.dataset.price).price); });
 
 /* tagline: written once in data.js */
 $$('[data-tagline]').forEach(el => { el.textContent = tagline; });
@@ -666,8 +686,8 @@ floats.innerHTML = '<button type="button" class="ask-float" data-act="chat" aria
 floats.append(waButton);
 document.body.append(floats);
 
+if (profile) profile.size = computeSize(profile); // the saved measurement, read against the current chart
 syncHearts();
 updateCounts();
-profileNote();
 applyFilters();
 })();

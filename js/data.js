@@ -5,8 +5,11 @@ globalThis.FITWERZ = {
   // whatsapp: full number with country code, e.g. '91' then the 10 digits. It powers every WhatsApp link.
   contact: { whatsapp: 'YOUR NUMBER', instagram: 'YOUR HANDLE' },
   sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-  /* Proposed chart, in inches. `max` is the top of S, M, L, XL, XXL. Waist: trunks and briefs. Chest: vests. */
-  sizeChart: { waist: { min: 28, max: [30, 32, 34, 36, 40] }, chest: { min: 34, max: [36, 38, 40, 42, 46] } },
+  /* Proposed chart, in inches: [from, to] for S, M, L, XL, XXL. Waist: trunks and briefs. Chest: vests. */
+  sizeChart: {
+    waist: [[28, 30], [31, 33], [34, 36], [37, 39], [40, 42]],
+    chest: [[34, 36], [37, 39], [40, 42], [43, 45], [46, 48]]
+  },
   colors: { Black: '#181a1f', Grey: '#8b9098', White: '#f7f8fa', Navy: '#182544', Assorted: 'linear-gradient(135deg,#182544 33%,#8b9098 33% 66%,#181a1f 66%)' },
   /* Fabric filters: each product lists its keys in `fabric`. The buttons use data-fabric="key". */
   fabrics: { bamboo: 'Bamboo Blend', micromodal: 'MicroModal Stretch', polyamide: 'Polyamide Stretch' },
@@ -36,4 +39,13 @@ globalThis.FITWERZ = {
       description: 'Three proposed signature trunks in navy, grey and black. The set uses one waist size.',
       features: ['Three trunks', 'Navy, grey and black', 'Signature E emblem'] }
   ]
+};
+
+/* The size for a measurement in inches, or null outside the chart. kind: 'waist' or 'chest'.
+   A value between two ranges (30.5) takes the smaller size. */
+globalThis.FITWERZ.recommendedSize = (kind, n) => {
+  if (!Number.isFinite(n) || n <= 0) return null;
+  const { sizes, sizeChart } = globalThis.FITWERZ, cut = sizeChart[kind];
+  const found = cut.findIndex((r, i) => n >= r[0] && n < (i === cut.length - 1 ? r[1] + .01 : cut[i + 1][0]));
+  return found < 0 ? null : sizes[found];
 };

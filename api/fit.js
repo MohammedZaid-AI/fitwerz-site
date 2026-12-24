@@ -11,10 +11,12 @@ const { products, sizes, sizeChart, fabrics } = globalThis.FITWERZ;
 
 export const LIMITS = { messages: 16, userChars: 300, replyChars: 700, bodyBytes: 20_000, perWindow: 20, windowMs: 10 * 60_000 };
 
-const cm = n => Math.round(n * 2.54);
-const chart = ({ min, max }) => sizes.map((s, i) => {
-  return i ? `${s}: over ${max[i - 1]}, up to ${max[i]} in (over ${cm(max[i - 1])}, up to ${cm(max[i])} cm)`
-    : `${s}: ${min} to ${max[i]} in (${cm(min)} to ${cm(max[i])} cm)`;
+// each size runs up to where the next one starts, the same rule as recommendedSize in data.js
+const cm = n => Math.ceil(n * 2.54);
+const chart = cut => sizes.map((s, i) => {
+  const [from, to] = cut[i], next = cut[i + 1]?.[0];
+  return next ? `${s}: ${from} to ${to} in, and anything below ${next} in (${cm(from)} to ${cm(next) - 1} cm)`
+    : `${s}: ${from} to ${to} in (${cm(from)} to ${Math.floor(to * 2.54)} cm)`;
 }).join('\n');
 
 const SYSTEM = `You are the fit finder in a men's innerwear shop. The page has already greeted the shopper and asked what they are shopping for.
@@ -34,7 +36,7 @@ ${JSON.stringify(products.map(({ id, name, category, price, material, descriptio
 
 Rules
 - Recommend only these product ids and these sizes. Prices are sample prices until launch.
-- A measurement exactly on the top figure of a size belongs to that size (allow 1 cm of rounding for cm). It is between sizes only when it is above a top figure by up to 0.5 in (1.3 cm). Then say so, name both sizes, say which one you would pick from whether they like a close or a relaxed fit, and set between_sizes to true.
+- A measurement is between sizes only when it is above the top figure of one size and below the first figure of the next (for example above 30 and below 31 in waist). Then always recommend the smaller size, say they are between the two, and set between_sizes to true. Otherwise set it to false.
 - If a measurement is outside the chart, say it is outside the proposed chart and leave size empty.
 - The only fabrics are ${Object.values(fabrics).join(', ')}, written exactly like that. A product's fabric is its material field. Words in a product name are not its fabric.
 - You know only the fabric names. Never describe or compare how a fabric feels, stretches, breathes, lasts or is made, and never call one best. If asked, say which products each is proposed for and that full details are not available yet.

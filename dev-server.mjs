@@ -9,7 +9,7 @@ import fit from './api/fit.js';
 try { process.loadEnvFile(fileURLToPath(new URL('.env.local', import.meta.url))); } catch {}
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 const port = Number(process.env.PORT) || 3000;
 
 createServer(async (req, res) => {
@@ -21,7 +21,16 @@ createServer(async (req, res) => {
     const inner = file.slice(root.length).split(sep);
     if (!file.startsWith(root) || !(inner.join('/') === 'index.html' || ['css', 'js', 'assets'].includes(inner[0])) || inner.some(part => part.startsWith('.'))) throw new Error('blocked');
     const body = await readFile(file);
-    res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Content-Length': body.length });
+    const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
+    // videos are fetched in ranges (Safari insists)
+    const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    const from = range ? Number(range[1]) : 0;
+    const to = range && range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    if (range && from <= to) {
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${from}-${to}/${body.length}`, 'Content-Length': to - from + 1 });
+      return res.end(body.subarray(from, to + 1));
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
     res.end(body);
   } catch {
     if (!res.headersSent) res.writeHead(404, { 'Content-Type': 'text/plain' });

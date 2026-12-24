@@ -38,7 +38,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="assets/fonts/montserrat-extrabold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/img/logo.png">
-<link rel="preload" as="image" href="assets/img/hero-man.webp" imagesrcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" imagesizes="(max-width:760px) 88vw, 46vw">
+<link rel="preload" as="image" href="assets/video/hero-poster.jpg">
 <link rel="stylesheet" href="css/styles.css">
 <script defer src="js/vendor/gsap.min.js"></script>
 <script defer src="js/vendor/ScrollTrigger.min.js"></script>
@@ -67,7 +67,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
     <a href="#collection" data-category="Trunks">Trunks</a>
     <a href="#collection" data-category="Briefs">Briefs</a>
     <a href="#collection" data-category="Vests">Vests</a>
-    <a href="#fit">Fit finder</a>
+    <a href="#fit" data-act="size-guide" aria-haspopup="dialog">Fit finder</a>
     <a href="#fabric">Fabric</a>
   </nav>
   <div class="header-actions">
@@ -80,23 +80,42 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <main id="top">
 <section class="hero">
+  <!-- decoration only. js/fx.js attaches the sources after the loader, and never for reduced motion or Data Saver -->
+  <div class="hero-media" aria-hidden="true">
+    <video class="hero-video" muted autoplay loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+      <source data-src="assets/video/hero.webm" type="video/webm">
+      <source data-src="assets/video/hero.mp4" type="video/mp4">
+    </video>
+  </div>
   <div class="hero-copy">
     <p class="eyebrow"><span class="mark"></span>Premium men's essentials</p>
-    <h1><span class="line"><span>Wear the</span></span> <span class="line"><span class="blue">Unexpected</span></span></h1>
+    <h1><span class="line"><span>Wear the</span></span> <span class="line"><span>Unexpected</span></span></h1>
     <p class="hero-text">Confidence starts with comfort. Discover innerwear made for the way you move, work and live.</p>
     <div class="hero-actions">
       <a href="#collection" class="btn primary">Explore collection</a>
-      <button class="btn outline" data-act="fit">Find my fit <span aria-hidden="true">&#10022;</span></button>
+      <button class="btn outline" data-act="size-guide" aria-haspopup="dialog">Find my fit <span aria-hidden="true">&#10022;</span></button>
     </div>
   </div>
-  <div class="hero-visual">
-    <div class="hero-bars" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="hero-man"><img src="assets/img/hero-man.webp" srcset="assets/img/hero-man-sm.webp 560w, assets/img/hero-man.webp 971w" sizes="(max-width:760px) 88vw, 46vw" width="971" height="878" fetchpriority="high" alt="Man wearing a white FITWERZ vest and navy trunk, seated with a water bottle"></div>
-    <div class="hero-cards">
-      <div class="hero-card c1"><button data-product="trunk" data-color="Navy"><img src="assets/img/card-navy.webp" width="260" height="166" alt=""><span>Navy trunk</span><b data-price="trunk">&#8377;399</b></button></div>
-      <div class="hero-card c2"><button data-product="vest"><img src="assets/img/card-vest.webp" width="143" height="260" alt=""><span>Cotton vest</span><b data-price="vest">&#8377;249</b></button></div>
-      <div class="hero-card c3"><button data-product="pack"><img src="assets/img/card-kerchief.webp" width="260" height="257" alt=""><span>Essentials Set</span><b data-price="pack">&#8377;699</b></button></div>
-    </div>
+</section>
+
+<section class="section" id="categories" aria-labelledby="categories-title">
+  <div class="section-top">
+    <h2 id="categories-title"><span class="u">Shop by category</span></h2>
+    <p class="muted">Discover modern essentials for every day.</p>
+  </div>
+  <div class="cat-grid">
+    <button type="button" class="cat-card" data-shop="Trunks">
+      <span class="cat-photo"><img src="assets/img/cat-trunks.jpg" width="700" height="700" loading="lazy" alt="Black signature trunks"></span>
+      <span class="cat-caption">Trunks<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
+    <button type="button" class="cat-card" data-shop="Briefs">
+      <span class="cat-photo"><img src="assets/img/cat-briefs.jpg" width="700" height="700" loading="lazy" alt="Black signature briefs"></span>
+      <span class="cat-caption">Briefs<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
+    <button type="button" class="cat-card" data-shop="Vests">
+      <span class="cat-photo"><img src="assets/img/cat-vests.jpg" width="700" height="700" loading="lazy" alt="White signature vest"></span>
+      <span class="cat-caption">Vests<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
   </div>
 </section>
 
@@ -139,27 +158,18 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
       </select>
     </div>
   </div>
-  <div class="filter-chip" id="fabric-chip" hidden><span>Showing <b></b></span><button type="button" data-act="clear-filters" aria-label="Clear fabric filter">Clear</button></div>
+  <div class="filter-chip" id="fabric-chip" hidden><span>Showing <b></b></span><button type="button" data-act="clear-filters" aria-label="Clear filter">Clear</button></div>
   <p class="result-info" id="result-info" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" hidden><h3>No matches found</h3><p id="empty-text">Try a style, fabric or colour.</p><button type="button" class="btn outline" data-act="clear-filters">Show all</button></div>
 </section>
 
-<section class="section fit" id="fit" aria-labelledby="fit-title">
-  <div class="fit-panel">
-    <div>
-      <p class="kicker"><span class="mark"></span>Fit finder</p>
-      <h2 id="fit-title"><span class="u">Not sure?</span><br>Let's find your fit.</h2>
-      <p class="muted">Answer a few questions in a short chat. It suggests a size and an essential for you, and tells you why.</p>
-      <button class="btn primary" data-act="fit">Start my fit finder</button>
-      <p class="fine" id="profile-note">No account needed. Chat answers go to an AI service. The quick form stays in this browser.</p>
-    </div>
-    <ol class="fit-steps">
-      <li><b>01</b><div><strong>Choose your essential</strong><small>Trunk, brief, vest or pack</small></div></li>
-      <li><b>02</b><div><strong>Tell us your size</strong><small>Waist or chest measurement</small></div></li>
-      <li><b>03</b><div><strong>Discover your match</strong><small>Suggested size and product</small></div></li>
-    </ol>
+<section class="fit-band" id="fit" aria-labelledby="fit-title">
+  <div>
+    <h2 id="fit-title"><span class="u">Discover your FITWERZ fit.</span></h2>
+    <p class="muted">Use the proposed fit guide as a starting point for finding your size.</p>
   </div>
+  <button type="button" class="btn primary" data-act="size-guide" aria-haspopup="dialog">Open fit finder <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
 </section>
 
 <section class="lifestyle" aria-labelledby="life-title">
@@ -226,7 +236,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
       <p>Men's innerwear. A more considered everyday.</p>
     </div>
     <div><h4>Explore</h4><a href="#collection" data-category="Trunks">Trunks</a><a href="#collection" data-category="Briefs">Briefs</a><a href="#collection" data-category="Vests">Vests</a><a href="#collection" data-category="Packs">Packs</a></div>
-    <div><h4>Help</h4><button data-act="fit">Fit finder</button><button data-act="chat">Ask Fitwerz</button><a href="#faq">FAQs</a><button data-act="orders">Demo orders</button><button data-act="saved">Saved products</button></div>
+    <div><h4>Help</h4><button data-act="size-guide" aria-haspopup="dialog">Fit finder</button><button data-act="chat">Ask Fitwerz</button><a href="#faq">FAQs</a><button data-act="orders">Demo orders</button><button data-act="saved">Saved products</button></div>
     <div><h4>Talk to us</h4><p id="contact"></p><p>Launch preview: products, prices and specifications are proposed. No charges or shipments.</p><button data-act="privacy">Privacy and demo data</button></div>
   </div>
   <div class="footer-bottom"><span>&copy; 2026 FITWERZ</span><span>India &middot; INR &#8377;</span><span>Launch preview</span></div>
@@ -234,6 +244,22 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <dialog id="product-dialog" class="modal wide" aria-label="Product details"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
 <dialog id="fit-dialog" class="modal" aria-label="Fit finder"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
+<dialog id="size-dialog" class="modal" aria-labelledby="size-title">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <div class="body">
+    <h2 id="size-title">Find your fit</h2>
+    <p class="muted">Illustrative size guide. Actual garment measurements are subject to supplier confirmation.</p>
+    <form id="size-form" novalidate>
+      <div class="field"><label>Product type<select name="type" id="size-type">
+        <option value="waist">Trunks / briefs (waist)</option>
+        <option value="chest">Vests (chest)</option>
+      </select></label></div>
+      <div class="field"><label><span id="size-label">Waist measurement (inches)</span><input name="measure" type="number" inputmode="decimal" min="20" max="65" step="0.5" placeholder="e.g. 32"></label></div>
+      <button class="btn primary full">Find size</button>
+    </form>
+    <p class="result" id="size-result" role="status"></p>
+  </div>
+</dialog>
 <dialog id="info-dialog" class="modal" aria-label="Checkout and information"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
 <dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div class="drawer-head"><h2 id="drawer-title">Your bag</h2><button class="close" data-close aria-label="Close">&times;</button></div><div class="body"></div></dialog>
 <dialog id="chat-dialog" class="chat" aria-label="Ask Fitwerz">

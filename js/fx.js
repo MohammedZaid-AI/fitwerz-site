@@ -13,6 +13,38 @@ $('#marquee').innerHTML = calm ? half : half + half;
 const loader = $('#loader');
 loader.addEventListener('animationend', e => { if (e.target === loader) loader.remove(); });
 
+/* hero video: starts after the loader and plays only while it can be seen. The poster stays for reduced motion,
+   Data Saver, slow connections and blocked autoplay */
+(() => {
+  const video = $('.hero-video'), sources = [...video.querySelectorAll('source')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const net = navigator.connection || {};
+  let ready = false, onScreen = true;
+  const sync = () => {
+    if (!ready) return;
+    const attached = sources[0].hasAttribute('src');
+    if (still.matches) {                 // back to the poster
+      if (attached) { sources.forEach(s => s.removeAttribute('src')); video.load(); }
+      return;
+    }
+    if (!onScreen || document.hidden) return video.pause();
+    if (!attached) {
+      if (net.saveData || /2g|3g/.test(net.effectiveType || '')) return;
+      sources.forEach(s => { s.src = s.dataset.src; });
+      video.muted = true;
+      video.load();
+    }
+    video.play().catch(() => {});        // autoplay blocked: the poster stays
+  };
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe($('.hero'));
+  document.addEventListener('visibilitychange', sync);
+  still.addEventListener('change', sync);
+  const start = () => { ready = true; sync(); };
+  const lifting = loader.getAnimations ? loader.getAnimations().find(a => a.animationName === 'ld-lift') : null;
+  if (lifting && getComputedStyle(loader).display !== 'none') lifting.finished.then(start, start);
+  else start();
+})();
+
 if (calm || !window.gsap || !window.ScrollTrigger) return;
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
@@ -23,23 +55,10 @@ const lift = loader.getAnimations ? loader.getAnimations().find(a => a.animation
 const wait = lift && getComputedStyle(loader).display !== 'none' ? Math.max(0, 1.65 - (lift.currentTime || 0) / 1000) : 0;
 gsap.timeline({ delay: wait, defaults: { ease: 'power4.out' } })
   .from('.hero .line>span', { yPercent: 115, duration: 1.1, stagger: .16 })
-  .from('.hero .eyebrow, .hero-text, .hero-actions', { y: 24, autoAlpha: 0, duration: .8, stagger: .1 }, .25)
-  .from('.hero-bars i', { xPercent: -130, autoAlpha: 0, duration: 1, stagger: .12 }, .1)
-  .from('.hero-man', { x: 56, autoAlpha: 0, duration: 1.1 }, .2)
-  .from('.hero-card', { autoAlpha: 0, scale: .85, duration: .6, stagger: .12 }, .6);
+  .from('.hero .eyebrow, .hero-text, .hero-actions', { y: 24, autoAlpha: 0, duration: .8, stagger: .1 }, .25);
 
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 if (fine) {
-  // the cards drift a little with the mouse, each by its own amount
-  const hero = $('.hero'), wide = matchMedia('(min-width: 1041px)');
-  const drift = $$('.hero-card').map((card, i) => ({ depth: [16, 10, 22][i], x: gsap.quickTo(card, 'x', { duration: .7, ease: 'power3' }), y: gsap.quickTo(card, 'y', { duration: .7, ease: 'power3' }) }));
-  const move = (dx, dy) => drift.forEach(d => { d.x(dx * d.depth); d.y(dy * d.depth); });
-  hero.addEventListener('pointermove', e => {
-    const r = hero.getBoundingClientRect();
-    if (wide.matches) move((e.clientX - r.left) / r.width - .5, (e.clientY - r.top) / r.height - .5);
-  });
-  hero.addEventListener('pointerleave', () => move(0, 0));
-
   /* 7. buttons lean toward the cursor */
   let current = null;
   const release = () => { if (current) gsap.to(current, { x: 0, y: 0, duration: .5, ease: 'elastic.out(1,.45)' }); current = null; };
@@ -80,9 +99,12 @@ $$('[data-count]').forEach(el => {
   el.textContent = '0';
   gsap.to(n, { v: to, duration: 1.6, ease: 'power1.inOut', onUpdate: () => { el.textContent = Math.round(n.v); }, scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
 });
-['.values>div', '.fabric-grid article', '.fit-steps li'].forEach(sel => {
+['.values>div', '.fabric-grid article'].forEach(sel => {
   gsap.from(sel, { y: 36, autoAlpha: 0, duration: .7, stagger: .1, ease: 'power3.out', scrollTrigger: { trigger: $(sel).parentElement, start: 'top 90%', once: true } });
 });
+
+// category cards fade in; opacity only, so they can be reached by keyboard before they have faded
+gsap.from('.cat-card', { opacity: 0, duration: .7, stagger: .1, ease: 'power2.out', scrollTrigger: { trigger: '.cat-grid', start: 'top 92%', once: true } });
 
 document.fonts.ready.then(() => ScrollTrigger.refresh());
 addEventListener('load', () => ScrollTrigger.refresh());
