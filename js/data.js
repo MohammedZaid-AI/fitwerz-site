@@ -10,6 +10,8 @@ globalThis.FITWERZ = {
     waist: [[28, 30], [31, 33], [34, 36], [37, 39], [40, 42]],
     chest: [[34, 36], [37, 39], [40, 42], [43, 45], [46, 48]]
   },
+  /* Proposed pack savings in percent, by number of pieces. */
+  packRates: { 2: 10, 3: 15, 4: 20 },
   colors: { Black: '#181a1f', Grey: '#8b9098', White: '#f7f8fa', Navy: '#182544', Assorted: 'linear-gradient(135deg,#182544 33%,#8b9098 33% 66%,#181a1f 66%)' },
   /* Fabric filters: each product lists its keys in `fabric`. The buttons use data-fabric="key". */
   fabrics: { bamboo: 'Bamboo Blend', micromodal: 'MicroModal Stretch', polyamide: 'Polyamide Stretch' },

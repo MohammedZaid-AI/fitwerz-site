@@ -67,8 +67,9 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
     <a href="#collection" data-category="Trunks">Trunks</a>
     <a href="#collection" data-category="Briefs">Briefs</a>
     <a href="#collection" data-category="Vests">Vests</a>
+    <a href="#packs">Packs</a>
     <a href="#fit" data-act="size-guide" aria-haspopup="dialog">Fit finder</a>
-    <a href="#fabric">Fabric</a>
+    <a href="#fabrics">Fabric</a>
   </nav>
   <div class="header-actions">
     <button class="icon-btn" data-act="search" aria-label="Search the collection"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
@@ -164,45 +165,44 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
   <div class="empty" id="empty" hidden><h3>No matches found</h3><p id="empty-text">Try a style, fabric or colour.</p><button type="button" class="btn outline" data-act="clear-filters">Show all</button></div>
 </section>
 
+<section class="dark" id="packs" aria-labelledby="packs-title">
+  <div class="section packs">
+    <img class="packs-photo" src="assets/img/pack-box.jpg" width="1400" height="933" loading="lazy" alt="FITWERZ navy presentation box with folded men's innerwear">
+    <div>
+      <h2 id="packs-title">More of what<br>moves with you.</h2>
+      <p class="muted">Mix colours, styles and sizes in a FITWERZ essentials pack. Build a collection that is distinctly yours.</p>
+      <div class="tiers">
+        <button type="button" data-pack="2" aria-haspopup="dialog"><strong>2-piece</strong><small>Proposed 10% saving</small></button>
+        <button type="button" data-pack="3" aria-haspopup="dialog"><strong>3-piece</strong><small>Proposed 15% saving</small></button>
+        <button type="button" data-pack="4" aria-haspopup="dialog"><strong>4-piece</strong><small>Proposed 20% saving</small></button>
+      </div>
+      <button type="button" class="btn light" data-pack="3" aria-haspopup="dialog">Build your pack <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
+      <p class="fine">Illustrative launch offers and product packaging. Final offers to be confirmed.</p>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="fabrics" aria-labelledby="fabrics-title">
+  <div class="section fabrics">
+    <div>
+      <h2 id="fabrics-title"><span class="u">Know what you wear.</span></h2>
+      <p class="muted">Explore the proposed fabrics and find the collection that suits your routine.</p>
+    </div>
+    <div class="fabric-links">
+      <button type="button" data-fabric="bamboo"><strong>Bamboo Blend</strong><small>Proposed for the vest and the Essentials Set</small></button>
+      <button type="button" data-fabric="micromodal"><strong>MicroModal Stretch</strong><small>Proposed for the Airsoft trunk</small></button>
+      <button type="button" data-fabric="polyamide"><strong>Polyamide Stretch</strong><small>Proposed for the signature trunk, brief and trunks trio</small></button>
+      <button type="button" data-shop="All"><strong>All Essentials <span aria-hidden="true">&#8599;&#xFE0E;</span></strong><small>Explore the full range</small></button>
+    </div>
+  </div>
+</section>
+
 <section class="fit-band" id="fit" aria-labelledby="fit-title">
   <div>
     <h2 id="fit-title"><span class="u">Discover your FITWERZ fit.</span></h2>
     <p class="muted">Use the proposed fit guide as a starting point for finding your size.</p>
   </div>
   <button type="button" class="btn primary" data-act="size-guide" aria-haspopup="dialog">Open fit finder <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
-</section>
-
-<section class="lifestyle" aria-labelledby="life-title">
-  <div class="lifestyle-photo">
-    <picture>
-      <source media="(max-width:760px)" srcset="assets/img/lounge-sm.webp">
-      <img src="assets/img/lounge.webp" width="1774" height="887" loading="lazy" alt="Man relaxing on a sofa in daylight, wearing a white vest and navy trunks">
-    </picture>
-  </div>
-  <div class="lifestyle-card">
-    <h2 id="life-title"><span class="u">Made for the everyday.</span></h2>
-    <p class="muted">Easy layers for home, work and the hours in between.</p>
-    <a href="#collection" class="btn outline" data-category="Vests">Shop vests</a>
-  </div>
-</section>
-
-<section class="section" id="fabric" aria-labelledby="fabric-title">
-  <div class="section-top"><div>
-    <p class="kicker"><span class="mark"></span>The details matter</p>
-    <h2 id="fabric-title"><span class="u">Know what you wear.</span></h2>
-    <p class="muted">Compare the proposed fabrics. Close-ups are illustrative.</p>
-  </div></div>
-  <div class="fabric-grid">
-    <article><img src="assets/img/fabric-bamboo.webp" width="640" height="327" loading="lazy" alt=""><h3>Bamboo Blend</h3><p>Proposed for the vest and the Essentials Set.</p><button class="text-btn" data-fabric="bamboo">Explore Bamboo Blend</button></article>
-    <article><img src="assets/img/fabric-micromodal.webp" width="600" height="310" loading="lazy" alt=""><h3>MicroModal Stretch</h3><p>Proposed for the Airsoft trunk.</p><button class="text-btn" data-fabric="micromodal">Explore MicroModal Stretch</button></article>
-    <article><img src="assets/img/fabric-polyamide.webp" width="550" height="280" loading="lazy" alt=""><h3>Polyamide Stretch</h3><p>Proposed for the signature trunk, brief and trunks trio.</p><button class="text-btn" data-fabric="polyamide">Explore Polyamide Stretch</button></article>
-  </div>
-  <dl class="stats">
-    <div><dt>Trunk colours</dt><dd data-count="4">4</dd></div>
-    <div><dt>Sizes, S to XXL</dt><dd data-count="5">5</dd></div>
-    <div><dt>Proposed fabrics</dt><dd data-count="3">3</dd></div>
-    <div><dt>Proposed products</dt><dd data-count="6">6</dd></div>
-  </dl>
 </section>
 
 <section class="ask" aria-labelledby="ask-title">
@@ -235,7 +235,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
       <h3 data-tagline>Wear the Unexpected</h3>
       <p>Men's innerwear. A more considered everyday.</p>
     </div>
-    <div><h4>Explore</h4><a href="#collection" data-category="Trunks">Trunks</a><a href="#collection" data-category="Briefs">Briefs</a><a href="#collection" data-category="Vests">Vests</a><a href="#collection" data-category="Packs">Packs</a></div>
+    <div><h4>Explore</h4><a href="#collection" data-category="Trunks">Trunks</a><a href="#collection" data-category="Briefs">Briefs</a><a href="#collection" data-category="Vests">Vests</a><a href="#packs">Packs</a><a href="#fabrics">Fabric</a></div>
     <div><h4>Help</h4><button data-act="size-guide" aria-haspopup="dialog">Fit finder</button><button data-act="chat">Ask Fitwerz</button><a href="#faq">FAQs</a><button data-act="orders">Demo orders</button><button data-act="saved">Saved products</button></div>
     <div><h4>Talk to us</h4><p id="contact"></p><p>Launch preview: products, prices and specifications are proposed. No charges or shipments.</p><button data-act="privacy">Privacy and demo data</button></div>
   </div>
@@ -244,6 +244,29 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <dialog id="product-dialog" class="modal wide" aria-label="Product details"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
 <dialog id="fit-dialog" class="modal" aria-label="Fit finder"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
+<dialog id="pack-dialog" class="modal" aria-labelledby="pack-title">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <div class="body">
+    <h2 id="pack-title">Build your FITWERZ pack</h2>
+    <p class="muted">Choose any proposed product and size for each piece. Discounts are illustrative. You can mix trunks, briefs and vests.</p>
+    <form id="pack-form" novalidate>
+      <fieldset><legend>Pieces in your pack</legend><div class="chips pack-count">
+        <label class="chip"><input type="radio" name="count" value="2"><span>2 pieces<small>Save 10%</small></span></label>
+        <label class="chip"><input type="radio" name="count" value="3"><span>3 pieces<small>Save 15%</small></span></label>
+        <label class="chip"><input type="radio" name="count" value="4"><span>4 pieces<small>Save 20%</small></span></label>
+      </div></fieldset>
+      <div id="pack-rows"></div>
+      <div class="result">
+        <div class="tally"><span>Individual prices</span><span id="pack-base"></span></div>
+        <div class="tally"><span>Proposed pack saving</span><span id="pack-save"></span></div>
+        <div class="subtotal"><span>Pack price</span><span id="pack-price"></span></div>
+      </div>
+      <p class="form-error" role="alert"></p>
+      <button class="btn primary full">Add pack to bag</button>
+      <p class="fine">Sample prices until launch.</p>
+    </form>
+  </div>
+</dialog>
 <dialog id="size-dialog" class="modal" aria-labelledby="size-title">
   <button class="close" data-close aria-label="Close">&times;</button>
   <div class="body">

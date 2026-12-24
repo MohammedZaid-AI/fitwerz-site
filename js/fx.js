@@ -89,17 +89,9 @@ document.addEventListener('fitwerz:filtered', e => {
   refreshTimer = setTimeout(() => ScrollTrigger.refresh(true), 120);
 });
 
-/* 6. lifestyle photo: slow zoom and drift */
-gsap.fromTo('.lifestyle-photo picture', { scale: 1.22, yPercent: -5 }, { scale: 1.02, yPercent: 0, ease: 'none', scrollTrigger: { trigger: '.lifestyle', start: 'top bottom', end: 'bottom top', scrub: true } });
-
-/* 8. heading underlines, counters, and gentle section reveals */
+/* 8. heading underlines and gentle section reveals */
 $$('.u').forEach(u => ScrollTrigger.create({ trigger: u, start: 'top 88%', once: true, onEnter: () => u.classList.add('drawn') }));
-$$('[data-count]').forEach(el => {
-  const n = { v: 0 }, to = +el.dataset.count;
-  el.textContent = '0';
-  gsap.to(n, { v: to, duration: 1.6, ease: 'power1.inOut', onUpdate: () => { el.textContent = Math.round(n.v); }, scrollTrigger: { trigger: el, start: 'top 92%', once: true } });
-});
-['.values>div', '.fabric-grid article'].forEach(sel => {
+['.values>div'].forEach(sel => {
   gsap.from(sel, { y: 36, autoAlpha: 0, duration: .7, stagger: .1, ease: 'power3.out', scrollTrigger: { trigger: $(sel).parentElement, start: 'top 90%', once: true } });
 });
 

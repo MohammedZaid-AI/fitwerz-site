@@ -1,8 +1,8 @@
-/* Shop: collection, product popup, size guide, fit finder, bag, saved, demo checkout and guide.
+/* Shop: collection, product popup, pack builder, size guide, fit finder, bag, saved, demo checkout and guide.
    Bag, saved items and orders stay in localStorage. The only network call is the AI fit chat (api/fit). */
 (() => {
 'use strict';
-const { tagline, products, sizes, sizeChart, recommendedSize, colors, contact, fabrics } = window.FITWERZ;
+const { tagline, products, sizes, sizeChart, recommendedSize, colors, contact, fabrics, packRates } = window.FITWERZ;
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const byId = id => products.find(p => p.id === id);
@@ -28,7 +28,12 @@ const mentionWhatsApp = (box, text) => {
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem('fitwerz-' + key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem('fitwerz-' + key, JSON.stringify(value)); } catch {} };
 const list = v => Array.isArray(v) ? v : [];
-const validLine = x => x && byId(x.id) && Number.isInteger(x.qty) && x.qty > 0 && byId(x.id).images[x.color] && typeof x.size === 'string';
+// a bag line is one product, or one custom pack: { pack: [{ id, color, size }], qty: 1 }
+const singles = products.filter(p => p.category !== 'Packs');
+const validPiece = x => x && singles.some(p => p.id === x.id) && Object.hasOwn(byId(x.id).images, x.color) && sizes.includes(x.size);
+const validLine = x => x && Number.isInteger(x.qty) && x.qty > 0 && (x.pack
+  ? Array.isArray(x.pack) && Object.hasOwn(packRates, x.pack.length) && x.pack.every(validPiece)
+  : byId(x.id) && byId(x.id).images[x.color] && typeof x.size === 'string');
 let bag = list(read('bag', [])).filter(validLine);
 let saved = list(read('saved', [])).filter(byId);
 let orders = list(read('orders', [])).filter(o => o && Array.isArray(o.items) && o.items.every(validLine) && Number.isFinite(o.total));
@@ -262,16 +267,32 @@ function drawDrawer(title, html) {
   if (focusKey) ($(`[data-key="${focusKey}"]`, drawer) || $('.close', drawer)).focus();
 }
 const emptyState = text => `<div class="empty"><p>${text}</p><button class="btn primary" data-act="shop">Explore collection</button></div>`;
-const subtotal = () => bag.reduce((s, x) => s + byId(x.id).price * x.qty, 0);
+const packMath = items => {
+  const base = items.reduce((s, x) => s + byId(x.id).price, 0), save = Math.round(base * packRates[items.length] / 100);
+  return { base, save, total: base - save };
+};
+const lineMath = x => x.pack ? packMath(x.pack) : { base: byId(x.id).price * x.qty, save: 0, total: byId(x.id).price * x.qty };
+const bagMath = () => bag.map(lineMath).reduce((a, b) => ({ base: a.base + b.base, save: a.save + b.save, total: a.total + b.total }), { base: 0, save: 0, total: 0 });
+function packRow(x, i) {
+  const n = x.pack.length, m = packMath(x.pack);
+  return `<div class="row-item"><span class="pack-badge" aria-hidden="true">${n}-piece<br>pack</span>
+    <div><h3>${n}-piece essentials pack</h3><p>${x.pack.map(y => `${byId(y.id).name}: ${esc(y.color)}, ${esc(y.size)}`).join('<br>')}</p>
+      <p><b>Proposed ${packRates[n]}% saving: &minus;${money(m.save)}</b></p>
+      <button class="link" data-remove="${i}" data-key="r${i}" aria-label="Remove ${n}-piece pack">Remove</button></div>
+    <b>${money(m.total)}</b></div>`;
+}
 function renderBag() {
+  const sum = bagMath();
   drawDrawer('Your bag', !bag.length ? emptyState('Your bag is empty.') :
-    bag.map((x, i) => { const p = byId(x.id); return `<div class="row-item">
+    bag.map((x, i) => { if (x.pack) return packRow(x, i); const p = byId(x.id); return `<div class="row-item">
       <img src="${img(p, x.color)}" alt="">
       <div><h3>${p.name}</h3><p>${esc(x.color)} &middot; ${esc(x.size)}</p>
         <div class="qty"><button data-qty="${i}" data-delta="-1" data-key="m${i}" aria-label="Decrease quantity of ${p.name}">&minus;</button><span>${x.qty}</span><button data-qty="${i}" data-delta="1" data-key="p${i}" aria-label="Increase quantity of ${p.name}">+</button></div>
         <button class="link" data-remove="${i}" data-key="r${i}">Remove</button></div>
       <b>${money(p.price * x.qty)}</b></div>`; }).join('') +
-    `<div class="subtotal"><span>Subtotal</span><span>${money(subtotal())}</span></div>
+    `<div class="tally" style="margin-top:18px"><span>Items before savings</span><span>${money(sum.base)}</span></div>
+     <div class="tally"><span>Pack savings</span><span>&minus;${money(sum.save)}</span></div>
+     <div class="subtotal" style="margin-top:8px"><span>Indicative total</span><span>${money(sum.total)}</span></div>
      <p class="fine">Demo only. No payment is taken.</p>
      <button class="btn primary full" data-act="checkout">Continue to demo checkout</button>
      <button class="btn outline full" data-act="shop">Continue shopping</button>`);
@@ -305,13 +326,13 @@ function openCheckout() {
   if (!bag.length) return openBag();
   showInfo(`<p class="kicker">Demo checkout</p><h2>No payment is taken.</h2>
     <p class="muted">Try the checkout without paying or giving any personal details. No real order, charge or shipment is created.</p>
-    <div class="result"><div class="subtotal" style="margin:0"><span>${bag.reduce((s, x) => s + x.qty, 0)} item(s)</span><span>${money(subtotal())}</span></div></div>
+    <div class="result"><div class="subtotal" style="margin:0"><span>${bag.reduce((s, x) => s + x.qty, 0)} item(s)</span><span>${money(bagMath().total)}</span></div></div>
     <form id="checkout-form"><div class="field"><label>Delivery region (proposed)<select name="region"><option>Kerala</option><option>Other India</option></select></label></div>
     <button class="btn primary full">Place demo order</button></form>`);
 }
 function placeOrder(form) {
   if (!bag.length) return;
-  const order = { id: 'DEMO-' + Date.now().toString(36).slice(-6).toUpperCase(), date: new Date().toLocaleDateString('en-IN'), region: new FormData(form).get('region'), items: bag, total: subtotal() };
+  const order = { id: 'DEMO-' + Date.now().toString(36).slice(-6).toUpperCase(), date: new Date().toLocaleDateString('en-IN'), region: new FormData(form).get('region'), items: bag, total: bagMath().total };
   orders.unshift(order);
   bag = [];
   write('orders', orders); write('bag', bag);
@@ -322,7 +343,7 @@ function placeOrder(form) {
 }
 function openOrders() {
   showInfo('<h2>Demo orders</h2>' + (orders.length ? orders.map(o => `<div class="order"><b>${esc(o.id)}</b><p>${esc(o.date)} &middot; ${esc(o.region)} &middot; Demo</p>
-    ${o.items.map(x => `<p>${x.qty} &times; ${byId(x.id).name}: ${esc(x.color)}, ${esc(x.size)}</p>`).join('')}<b>${money(o.total)}</b></div>`).join('')
+    ${o.items.map(x => x.pack ? `<p>${x.pack.length}-piece pack: ${x.pack.map(y => `${byId(y.id).name} (${esc(y.color)}, ${esc(y.size)})`).join(', ')}</p>` : `<p>${x.qty} &times; ${byId(x.id).name}: ${esc(x.color)}, ${esc(x.size)}</p>`).join('')}<b>${money(o.total)}</b></div>`).join('')
     : '<p class="muted">No demo orders yet.</p>'));
 }
 function openPrivacy() {
@@ -336,6 +357,45 @@ function clearData() {
   updateCounts(); syncHearts(); setCategory('All');
   info.close();
   toast('Demo data cleared');
+}
+
+/* ---------- pack builder ---------- */
+const packDialog = $('#pack-dialog'), packForm = $('#pack-form');
+let packDraft = [], packCount = 3; // the draft is kept while the page is open
+const newPiece = i => { const p = singles[i % singles.length]; return { id: p.id, color: Object.keys(p.images)[0], size: '' }; };
+function setPackCount(n) {
+  packCount = Object.hasOwn(packRates, n) ? n : 3;
+  packDraft = Array.from({ length: packCount }, (_, i) => packDraft[i] || newPiece(i));
+  packForm.elements.count.value = packCount;
+  const option = (value, label, chosen) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${label}</option>`;
+  $('#pack-rows').innerHTML = packDraft.map((x, i) => `<div class="pack-row"><b aria-hidden="true">${i + 1}</b>
+    <select data-piece="${i}" aria-label="Product ${i + 1}">${singles.flatMap(p => Object.keys(p.images).map(c => option(`${p.id}|${c}`, `${p.name}, ${c} · ${money(p.price)}`, `${x.id}|${x.color}`))).join('')}</select>
+    <select data-fit="${i}" aria-label="Size for item ${i + 1}">${option('', 'Size', x.size)}${sizes.map(s => option(s, s, x.size)).join('')}</select><small></small></div>`).join('');
+  drawPackPrice();
+}
+function drawPackPrice() {
+  const m = packMath(packDraft);
+  $$('.pack-row small', packForm).forEach((el, i) => { el.textContent = `${packDraft[i].color} · ${money(byId(packDraft[i].id).price)}`; });
+  $('#pack-base').textContent = money(m.base);
+  $('#pack-save').textContent = '−' + money(m.save);
+  $('#pack-price').textContent = money(m.total);
+  $('.form-error', packForm).textContent = '';
+}
+function changePack(el) {
+  if (el.name === 'count') return setPackCount(+el.value);
+  if (el.dataset.piece) { const [id, color] = el.value.split('|'); Object.assign(packDraft[el.dataset.piece], { id, color }); }
+  if (el.dataset.fit) packDraft[el.dataset.fit].size = el.value;
+  drawPackPrice();
+}
+function openPack(n) { setPackCount(n); openDialog(packDialog); }
+function addPack() {
+  if (!packDraft.every(validPiece)) { $('.form-error', packForm).textContent = 'Select a size for every item in your pack.'; return; }
+  bag.push({ pack: packDraft.map(x => ({ ...x })), qty: 1 });
+  packDraft = [];
+  write('bag', bag);
+  updateCounts();
+  openBag();
+  toast(`${packCount}-piece pack added to bag`);
 }
 
 /* ---------- size guide popup: inches only, nothing is stored or sent ---------- */
@@ -633,6 +693,7 @@ document.addEventListener('click', e => {
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
   else if (d.fabric) showOnly('All', d.fabric);
+  else if (d.pack) openPack(+d.pack);
   else if (d.shop) showOnly(d.shop, null);
   else if (d.qty) { const i = +d.qty; bag[i].qty += +d.delta; if (bag[i].qty < 1) bag.splice(i, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.remove) { bag.splice(+d.remove, 1); write('bag', bag); updateCounts(); renderBag(); }
@@ -648,6 +709,7 @@ document.addEventListener('submit', e => {
   if (form.id === 'checkout-form') placeOrder(form);
   if (form.id === 'fit-form') nextFit(form);
   if (form.id === 'size-form') showSize();
+  if (form.id === 'pack-form') addPack();
   if (form.id === 'ai-form') sendFit($('#ai-input').value);
   if (form.id === 'chat-form') { send($('#chat-input').value); $('#chat-input').value = ''; }
 });
@@ -655,6 +717,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'sort') applyFilters();
   if (e.target.id === 'size-type') updateSizeLabel();
   const form = e.target.form;
+  if (form && form.id === 'pack-form') changePack(e.target);
   if (form && form.id === 'product-form') {
     $('.form-error', form).textContent = '';
     if (e.target.name === 'color') showColour(byId(form.dataset.id), e.target.value);
