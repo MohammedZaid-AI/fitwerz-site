@@ -201,13 +201,28 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
   <button type="button" class="btn primary" data-act="size-guide" aria-haspopup="dialog">Open fit finder <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
 </section>
 
-<section class="ask" aria-labelledby="ask-title">
-  <div>
-    <p class="kicker"><span class="mark"></span>Your shopping guide</p>
-    <h2 id="ask-title"><span class="u">Ask Fitwerz</span></h2>
-    <p class="muted">Quick answers on size, fabric, style or gift packs. A simple on-page guide, not live AI.</p>
+<section class="section" id="service" aria-labelledby="service-title">
+  <div class="section-top">
+    <h2 id="service-title"><span class="u">We're here to help.</span></h2>
+    <p class="muted">Explore shopping support and launch information.</p>
   </div>
-  <button class="btn primary" data-act="chat">&#10022; Ask Fitwerz</button>
+  <div class="care-grid">
+    <button type="button" class="care-card" data-act="care" data-care="track" aria-haspopup="dialog">
+      <strong>Track an order</strong>
+      <small>Order status and shipment tracking.</small>
+      <span>Open tracker <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
+    <button type="button" class="care-card" data-act="care" data-care="returns" aria-haspopup="dialog">
+      <strong>Returns &amp; exchanges</strong>
+      <small>Find out how the proposed support flow works.</small>
+      <span>Learn more <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
+    <button type="button" class="care-card" data-act="care" data-care="faq" aria-haspopup="dialog">
+      <strong>FAQs &amp; care</strong>
+      <small>Explore fit, materials, care and launch details.</small>
+      <span>View help <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
+    </button>
+  </div>
 </section>
 
 <section class="section faq" id="faq" aria-labelledby="faq-title">
@@ -232,7 +247,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
       <p>Men's innerwear. A more considered everyday.</p>
     </div>
     <div><h4>Explore</h4><a href="#collection" data-category="Trunks">Trunks</a><a href="#collection" data-category="Briefs">Briefs</a><a href="#collection" data-category="Vests">Vests</a><a href="#packs">Packs</a><a href="#fabrics">Fabric</a></div>
-    <div><h4>Help</h4><button data-act="size-guide" aria-haspopup="dialog">Fit finder</button><button data-act="chat">Ask Fitwerz</button><a href="#faq">FAQs</a><button data-act="orders">Demo orders</button><button data-act="saved">Saved products</button></div>
+    <div><h4>Help</h4><button data-act="size-guide" aria-haspopup="dialog">Fit finder</button><button data-act="chat">Ask Fitwerz</button><button data-act="care" data-care="faq" aria-haspopup="dialog">FAQs</button><button data-act="care" data-care="track" aria-haspopup="dialog">Demo orders</button><button data-act="saved">Saved products</button></div>
     <div><h4>Talk to us</h4><p id="contact"></p><p>Launch preview: products, prices and specifications are proposed. No charges or shipments.</p><button data-act="privacy">Privacy and demo data</button></div>
   </div>
   <div class="footer-bottom"><span>&copy; 2026 FITWERZ</span><span>India &middot; INR &#8377;</span><span>Launch preview</span></div>

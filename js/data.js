@@ -3,7 +3,7 @@
 globalThis.FITWERZ = {
   tagline: 'Wear the Unexpected',
   // whatsapp: full number with country code, e.g. '91' then the 10 digits. It powers every WhatsApp link.
-  contact: { whatsapp: 'YOUR NUMBER', instagram: 'YOUR HANDLE' },
+  contact: { whatsapp: 'YOUR NUMBER', instagram: 'YOUR HANDLE', website: 'https://www.fitwerz.in/' },
   sizes: ['S', 'M', 'L', 'XL', 'XXL'],
   /* Proposed chart, in inches: [from, to] for S, M, L, XL, XXL. Waist: trunks and briefs. Chest: vests. */
   sizeChart: {

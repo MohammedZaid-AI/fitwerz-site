@@ -317,7 +317,8 @@ function toggleSaved(id) {
 
 /* ---------- demo checkout, orders, privacy ---------- */
 const info = $('#info-dialog');
-function showInfo(html) {
+function showInfo(html, label = 'Checkout and information') {
+  info.setAttribute('aria-label', label);
   $('.body', info).innerHTML = html;
   openDialog(info);
   const h = $('h2', info); h.tabIndex = -1; h.focus();
@@ -346,6 +347,41 @@ function openOrders() {
     ${o.items.map(x => x.pack ? `<p>${x.pack.length}-piece pack: ${x.pack.map(y => `${byId(y.id).name} (${esc(y.color)}, ${esc(y.size)})`).join(', ')}</p>` : `<p>${x.qty} &times; ${byId(x.id).name}: ${esc(x.color)}, ${esc(x.size)}</p>`).join('')}<b>${money(o.total)}</b></div>`).join('')
     : '<p class="muted">No demo orders yet.</p>'));
 }
+/* ---------- support popups ---------- */
+const faq = (question, answer, open, extra = '') => `<details${open ? ' open' : ''}><summary>${question}</summary><p>${answer}</p>${extra}</details>`;
+const care = {
+  track: () => ['Track an order', `<p class="muted">Enter a FITWERZ order reference to see the tracking workflow preview. There are no live orders in this concept storefront.</p>
+    <form id="track-form" novalidate><label for="track-ref">Order reference</label><input id="track-ref" placeholder="e.g. FW-1001" autocomplete="off" maxlength="40">
+      <button class="btn primary full">Check tracking</button></form>
+    <p class="notice" id="track-result" role="status"></p>
+    ${orders.length ? '<button type="button" class="text-btn" data-act="orders">View demo orders</button>' : ''}`],
+  returns: () => ['Returns & exchanges', `<p class="muted">FITWERZ is preparing its returns and exchange process.</p><div class="acc">
+    ${faq('Innerwear return eligibility', 'Final product hygiene, packaging and eligibility rules will be published before sales begin.', true)}
+    ${faq('Size exchanges', 'Use the fit guide as a starting point. Final exchange terms and any charges are pending.')}
+    ${faq('How to request assistance', 'A customer service and order management integration will be required for actual requests. No requests are submitted in this preview.')}</div>`],
+  faq: () => ['FAQs & garment care', `<p class="muted">Helpful information for the proposed FITWERZ menswear collection.</p><div class="acc">
+    ${faq('Can I place an order?', 'You can place a demo order to try the checkout. It is saved in this browser only. No payment is taken and nothing is shipped: payments, stock and dispatch are not connected.', true)}
+    ${faq('How do I find my size?', 'Use the fit finder with your waist or chest measurement. Final size charts will be confirmed with the supplier.', false, '<button type="button" class="btn outline" data-act="size-guide" aria-haspopup="dialog">Open fit finder</button>')}
+    ${faq('How do value packs work?', 'Choose two, three or four pieces and a size for each. The displayed savings are illustrative, not a live offer.')}
+    ${faq('How should I care for my innerwear?', 'Wash with similar colours and follow the garment care label once the products launch.')}
+    ${faq('Can I share FITWERZ with a friend?', 'Share the brand website. Referral rewards are not yet configured.', false, '<button type="button" class="btn outline" data-act="copy-link">Copy brand link</button>')}</div>`]
+};
+function openCare(kind) {
+  const [heading, html] = care[kind]();
+  showInfo(`<div class="care"><h2>${heading}</h2>${html}</div>`, heading);
+}
+function checkTrack() {
+  const ref = $('#track-ref').value.trim().toUpperCase();
+  const order = orders.find(o => String(o.id).toUpperCase() === ref);
+  $('#track-result').textContent = !ref ? 'Enter an order reference to continue.'
+    : order ? `${order.id} is a demo order saved in this browser, placed on ${order.date}. It is not a real order: nothing was charged and nothing will be shipped.`
+    : 'Tracking integration is not active. No order status is available for this preview.';
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(contact.website); toast('FITWERZ website link copied'); }
+  catch { toast(`Copy this link: ${contact.website}`); }
+}
+
 function openPrivacy() {
   showInfo(`<h2>Privacy and demo data</h2><p class="muted">This is not a live shop. The bag, saved products, quick form answers and demo orders are kept in this browser only. The shopping guide follows simple rules on this page and sends nothing anywhere.</p>
     <p class="muted">The fit finder chat is different: what you type there is sent to an AI service to write the reply. This site does not store it. The quick form sends nothing.</p>
@@ -671,6 +707,8 @@ const actions = {
   chat: openChat,
   checkout: openCheckout,
   orders: openOrders,
+  care: el => openCare(el.dataset.care),
+  'copy-link': copyLink,
   privacy: openPrivacy,
   clear: clearData,
   shop: () => { closeAll(); scrollToId('collection'); },
@@ -707,6 +745,7 @@ document.addEventListener('submit', e => {
   const form = e.target;
   if (form.id === 'product-form') addToBag(form);
   if (form.id === 'checkout-form') placeOrder(form);
+  if (form.id === 'track-form') checkTrack();
   if (form.id === 'fit-form') nextFit(form);
   if (form.id === 'size-form') showSize();
   if (form.id === 'pack-form') addPack();
