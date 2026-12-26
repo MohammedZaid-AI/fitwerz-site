@@ -129,36 +129,34 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 
 <section class="section" id="collection" aria-labelledby="collection-title">
   <div class="section-top">
-    <div>
-      <p class="kicker"><span class="mark"></span>The collection</p>
-      <h2 id="collection-title">Essentials. Elevated.</h2>
-      <p class="muted">Explore the proposed launch range. Product imagery is illustrative.</p>
-      <p class="price-note">Prices are sample prices until launch.</p>
-    </div>
-    <button class="text-btn" data-act="recommend">&#10022; Recommend for me</button>
+    <h2 id="collection-title">The FITWERZ collection</h2>
+    <p>Preview of proposed products and indicative launch prices. Final materials, sizing and pricing to be confirmed.</p>
   </div>
-  <div class="shop-tools">
+  <div class="toolrow">
     <div class="tabs" role="group" aria-label="Product category">
       <button class="tab" data-category="All" aria-pressed="true">All</button>
       <button class="tab" data-category="Trunks" aria-pressed="false">Trunks</button>
       <button class="tab" data-category="Briefs" aria-pressed="false">Briefs</button>
       <button class="tab" data-category="Vests" aria-pressed="false">Vests</button>
-      <button class="tab" data-category="Packs" aria-pressed="false">Packs</button>
     </div>
     <div class="filters">
-      <label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="search" type="search" placeholder="Search" aria-label="Search products"></label>
+      <input id="search" type="search" placeholder="Search collection" aria-label="Search collection">
+      <select id="fabric-filter" aria-label="Filter by fabric"><option value="">All fabrics</option></select>
+      <select id="colour-filter" aria-label="Filter by colour"><option value="">All colours</option></select>
       <select id="sort" aria-label="Sort products">
         <option value="featured">Featured</option>
         <option value="low">Price: low to high</option>
         <option value="high">Price: high to low</option>
-        <option value="name">Name A to Z</option>
       </select>
     </div>
   </div>
   <div class="filter-chip" id="fabric-chip" hidden><span>Showing <b></b></span><button type="button" data-act="clear-filters" aria-label="Clear filter">Clear</button></div>
-  <p class="result-info" id="result-info" aria-live="polite"></p>
+  <div class="catalog-status">
+    <p class="result-info" id="result-info" aria-live="polite"></p>
+    <button type="button" class="auto-colour" id="auto-colour" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+  </div>
   <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" hidden><h3>No matches found</h3><p id="empty-text">Try a style, fabric or colour.</p><button type="button" class="btn outline" data-act="clear-filters">Show all</button></div>
+  <div class="no-match" id="empty" hidden>No products match. <button type="button" class="text-btn" data-act="clear-filters">Clear filters</button></div>
 </section>
 
 <section class="dark" id="packs" aria-labelledby="packs-title">

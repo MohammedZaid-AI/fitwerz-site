@@ -2,7 +2,6 @@
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const loader = $('#loader');
@@ -76,20 +75,6 @@ if (fine) {
   });
   document.documentElement.addEventListener('pointerleave', release);
 }
-
-/* 5. product cards rise in with a stagger, again after every filter change */
-let seenGrid = false;
-const rise = cards => gsap.fromTo(cards, { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .75, stagger: .09, ease: 'power3.out', overwrite: true, clearProps: 'transform' });
-const all = $$('.card');
-gsap.set(all, { y: 60, autoAlpha: 0 });
-ScrollTrigger.create({ trigger: '#grid', start: 'top 85%', once: true, onEnter: () => { seenGrid = true; rise($$('.card:not([hidden])')); } });
-let refreshTimer;
-document.addEventListener('fitwerz:filtered', e => {
-  if (seenGrid && e.detail.length) rise(e.detail);
-  clearTimeout(refreshTimer);
-  // "safe" refresh waits for scrolling to stop: a plain one cancels the smooth scroll to the collection
-  refreshTimer = setTimeout(() => ScrollTrigger.refresh(true), 120);
-});
 
 /* 8. gentle section reveals */
 ['.values>div'].forEach(sel => {

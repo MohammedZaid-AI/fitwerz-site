@@ -88,36 +88,98 @@ function updateCounts() {
   set($('#saved-count'), saved.length);
 }
 
-/* ---------- collection (cards are built once, then filtered and reordered) ---------- */
+/* ---------- collection (cards are built once, then filtered, reordered and recoloured) ---------- */
 const grid = $('#grid');
 let category = 'All';
-let matchId = null;
-let fabric = null; // set by the fabric section; combines with the tabs, search and sort
+let fabric = null; // set by the dropdown and the fabric section; combines with the tabs, search and sort
+let colour = null; // colour dropdown: matching cards stay on that colour
 let picked = null; // category chosen from the category cards: shown in the chip
 
-const swatches = p => {
-  const names = Object.keys(p.images);
-  return names.map(c => `<span class="swatch" title="${c}" style="background:${colors[c]}"></span>`).join('') +
-    `<span>${names.length > 1 ? names.length + ' colours' : names[0]}</span>`;
-};
+// model photos in assets/img/hover/, named after the product photo they match. No file, no hover swap
+const HOVER = new Set(['sig-black', 'sig-navy']);
+const canHover = matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+const dot = c => `<i style="background:${colors[c]}"></i>`;
+
 const cards = new Map(products.map(p => {
-  const el = document.createElement('article');
+  const el = document.createElement('article'), names = Object.keys(p.images);
   el.className = 'card';
   el.innerHTML = `<div class="card-in">
     <div class="card-media">
-      <button data-product="${p.id}" aria-label="View ${p.name}"><img src="${img(p)}" loading="lazy" width="880" height="733" alt="${p.name}"></button>
-      <span class="badge">${p.badge}</span>
-      <span class="corner mark" aria-hidden="true"></span>
+      <button class="card-view" data-product="${p.id}"><img class="card-photo" loading="lazy" width="880" height="880" alt="">${canHover ? '<img class="card-model" loading="lazy" width="553" height="940" alt="" aria-hidden="true" hidden>' : ''}</button>
+      <button class="heart" data-save="${p.id}">${HEART}</button>
     </div>
-    <button class="heart" data-save="${p.id}">${HEART}</button>
     <h3><button data-product="${p.id}">${p.name}</button></h3>
-    <p class="card-meta">${p.material} &middot; ${p.category}</p>
-    <div class="swatches">${swatches(p)}</div>
-    <div class="card-end"><span class="price">${money(p.price)}</span><button class="quick" data-product="${p.id}">Select size</button></div>
+    <p class="card-meta"></p>
+    <div class="card-row"><span class="price">${money(p.price)}</span>
+      ${names.length > 1 ? `<div class="card-colours" role="group" aria-label="Available colours">${names.map(c =>
+        `<button type="button" class="card-swatch" data-swatch="${c}" data-id="${p.id}" title="${c}" aria-label="Show ${p.name} in ${c}">${dot(c)}</button>`).join('')}<span class="card-colour-name"></span></div>` : ''}
+      <span class="card-colour"></span>
+    </div>
+    <button class="quick" data-product="${p.id}">Quick view&nbsp;&middot; select&nbsp;size</button>
   </div>`;
   grid.append(el);
+  setColour(el, p, names[0]);
   return [p.id, el];
 }));
+
+// the colours a card may show: all of its own, or just the filtered one
+function choices(p) {
+  const names = Object.keys(p.images);
+  return colour ? names.filter(c => c === colour) : names;
+}
+function setColour(el, p, c) {
+  el.dataset.color = c;
+  const photo = $('.card-photo', el), model = $('.card-model', el), name = $('.card-colour-name', el);
+  photo.src = img(p, c);
+  photo.alt = `${p.name} in ${c}`;
+  if (model) {
+    model.hidden = !HOVER.has(p.images[c]);
+    if (model.hidden) model.removeAttribute('src'); else model.src = `assets/img/hover/${p.images[c]}.webp`;
+  }
+  $('.card-meta', el).textContent = `${p.material} · ${c}`;
+  $('.card-colour', el).innerHTML = dot(c) + c;
+  if (name) name.textContent = c;
+  $$('.card-swatch', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.swatch === c));
+  $$('[data-product]', el).forEach(b => { b.dataset.color = c; });
+  $('.card-view', el).setAttribute('aria-label', `View ${p.name} in ${c}`);
+  $('.quick', el).setAttribute('aria-label', `Quick view ${p.name} in ${c}`);
+}
+// swaps once the new photo is ready, so the panel never flashes empty; a newer request wins
+async function showCardColour(id, c) {
+  const el = cards.get(id), p = byId(id), turn = el.turn = (el.turn || 0) + 1;
+  const next = new Image();
+  next.src = img(p, c);
+  try { await next.decode(); } catch {}
+  if (turn !== el.turn || !choices(p).includes(c)) return;
+  setColour(el, p, c);
+  const photo = $('.card-photo', el);
+  photo.classList.remove('fade');
+  void photo.offsetWidth; // restart the fade
+  photo.classList.add('fade');
+}
+
+/* colours cycle by themselves. Not under the mouse, a popup, a hidden tab or keyboard focus, and not right after a click */
+const autoButton = $('#auto-colour');
+let autoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hovered = false, holdUntil = 0;
+const hold = () => { holdUntil = Date.now() + 10000; };
+function paintAuto() {
+  autoButton.setAttribute('aria-label', `${autoPaused ? 'Resume' : 'Pause'} automatic colour cycling`);
+  $('span', autoButton).textContent = autoPaused ? 'Play colours' : 'Pause colours';
+  $('path', autoButton).setAttribute('d', autoPaused ? 'm8 5 12 7-12 7z' : 'M9 5v14M15 5v14');
+}
+autoButton.addEventListener('click', () => { autoPaused = !autoPaused; paintAuto(); });
+grid.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hovered = true; });
+grid.addEventListener('pointerleave', () => { hovered = false; });
+grid.addEventListener('pointerdown', hold);
+paintAuto();
+setInterval(() => {
+  if (autoPaused || hovered || Date.now() < holdUntil || document.hidden || $('dialog[open]') || $(':focus-visible', grid)) return;
+  cards.forEach((el, id) => {
+    const list = choices(byId(id));
+    if (!el.hidden && list.length > 1) showCardColour(id, list[(list.indexOf(el.dataset.color) + 1) % list.length]);
+  });
+}, 4500);
 
 function syncHearts() {
   cards.forEach((el, id) => {
@@ -136,35 +198,35 @@ function applyFilters() {
   const order = [...products];
   if (sort === 'low') order.sort((a, b) => a.price - b.price);
   if (sort === 'high') order.sort((a, b) => b.price - a.price);
-  if (sort === 'name') order.sort((a, b) => a.name.localeCompare(b.name));
-  if (matchId) order.sort((a, b) => (b.id === matchId) - (a.id === matchId));
-  const shown = [], added = [];
+  const shown = [];
   order.forEach(p => {
-    const el = cards.get(p.id);
-    const show = (category === 'All' || category === p.category) && (!fabric || p.fabric.includes(fabric)) && matches(p, query);
-    if (show && el.hidden) added.push(el);
+    const el = cards.get(p.id), list = choices(p);
+    const show = (category === 'All' || category === p.category) && (!fabric || p.fabric.includes(fabric)) && list.length > 0 && matches(p, query);
     el.hidden = !show;
     grid.append(el);
-    if (show) shown.push(el);
-    const badge = $('.badge', el), isMatch = p.id === matchId;
-    badge.textContent = isMatch ? 'Your match' : p.badge;
-    badge.classList.toggle('match', isMatch);
+    if (!show) return;
+    shown.push(p);
+    if (colour) { el.turn = (el.turn || 0) + 1; setColour(el, p, colour); }
+    const group = $('.card-colours', el);
+    if (group) group.hidden = list.length < 2;
+    $('.card-colour', el).hidden = list.length > 1;
   });
+  title.textContent = category === 'All' ? 'The FITWERZ collection' : category;
   $$('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.category === category));
+  $('#fabric-filter').value = fabric || '';
+  $('#colour-filter').value = colour || '';
+  autoButton.hidden = !shown.some(p => choices(p).length > 1);
   $('#empty').hidden = shown.length > 0;
-  $('#result-info').textContent = `${shown.length} ${shown.length === 1 ? 'product' : 'products'}${query ? ` matching “${query}”` : ''}`;
-  const chip = fabric ? fabrics[fabric] : picked && picked === category ? picked : '';
+  $('#result-info').textContent = `${shown.length} proposed ${shown.length === 1 ? 'product' : 'products'}`;
+  const chip = fabric ? fabrics[fabric] : picked === category ? picked : '';
   $('#fabric-chip').hidden = !chip;
   $('#fabric-chip b').textContent = chip;
-  $('#empty-text').textContent = fabric ? `Nothing in ${fabrics[fabric]}${category === 'All' ? '' : ` under ${category}`}${query ? ` matching “${query}”` : ''} yet.` : 'Try a style, fabric or colour.';
-  document.dispatchEvent(new CustomEvent('fitwerz:filtered', { detail: added }));
 }
-function setCategory(value, keepFabric) {
+// a tab keeps the search and dropdowns; a category link from elsewhere starts afresh
+function setCategory(value, fromTab) {
   category = value;
-  if (!keepFabric) fabric = null;
   picked = null;
-  matchId = null;
-  $('#search').value = '';
+  if (!fromTab) { fabric = null; colour = null; $('#search').value = ''; }
   applyFilters();
 }
 
@@ -188,8 +250,8 @@ function flash() {
 }
 function showOnly(cat, key) {
   category = cat;
-  matchId = null;
   fabric = key;
+  colour = null;
   picked = cat === 'All' ? null : cat;
   $('#search').value = '';
   applyFilters();
@@ -712,13 +774,7 @@ const actions = {
   privacy: openPrivacy,
   clear: clearData,
   shop: () => { closeAll(); scrollToId('collection'); },
-  'clear-filters': () => { setCategory('All'); toTitle(); },
-  recommend: el => {
-    if (!match && !profile) return openSizeGuide(el);
-    category = 'All'; fabric = null; $('#search').value = ''; matchId = match ? match.id : recommend(profile).id;
-    applyFilters();
-    toast('Your match is shown first');
-  }
+  'clear-filters': () => { setCategory('All'); toTitle(); }
 };
 document.addEventListener('click', e => {
   if (!e.target.closest('.header')) closeMenu();
@@ -730,6 +786,7 @@ document.addEventListener('click', e => {
   else if (d.product) openProduct(d.product, d.size, d.vest, d.color);
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
+  else if (d.swatch) { hold(); showCardColour(d.id, d.swatch); }
   else if (d.fabric) showOnly('All', d.fabric);
   else if (d.pack) openPack(+d.pack);
   else if (d.shop) showOnly(d.shop, null);
@@ -754,6 +811,8 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'sort') applyFilters();
+  if (e.target.id === 'fabric-filter') { fabric = e.target.value || null; applyFilters(); }
+  if (e.target.id === 'colour-filter') { colour = e.target.value || null; applyFilters(); }
   if (e.target.id === 'size-type') updateSizeLabel();
   const form = e.target.form;
   if (form && form.id === 'pack-form') changePack(e.target);
@@ -762,7 +821,10 @@ document.addEventListener('change', e => {
     if (e.target.name === 'color') showColour(byId(form.dataset.id), e.target.value);
   }
 });
-$('#search').addEventListener('input', () => { matchId = null; applyFilters(); });
+$('#search').addEventListener('input', applyFilters);
+const addOption = (select, value, text) => $(select).add(new Option(text, value));
+Object.entries(fabrics).forEach(([key, name]) => addOption('#fabric-filter', key, name));
+Object.keys(colors).filter(c => singles.some(p => p.images[c])).forEach(c => addOption('#colour-filter', c, c));
 
 /* tagline: written once in data.js */
 $$('[data-tagline]').forEach(el => { el.textContent = tagline; });
