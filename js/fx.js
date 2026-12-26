@@ -53,7 +53,6 @@ loader.addEventListener('animationend', e => { if (e.target === loader) loader.r
 if (calm || !window.gsap || !window.ScrollTrigger) return;
 gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
-document.documentElement.classList.add('js-anim');
 
 /* 2. hero: the buttons rise in as the loader lifts */
 const lift = loader.getAnimations ? loader.getAnimations().find(a => a.animationName === 'ld-lift') : null;
@@ -92,8 +91,7 @@ document.addEventListener('fitwerz:filtered', e => {
   refreshTimer = setTimeout(() => ScrollTrigger.refresh(true), 120);
 });
 
-/* 8. heading underlines and gentle section reveals */
-$$('.u').forEach(u => ScrollTrigger.create({ trigger: u, start: 'top 88%', once: true, onEnter: () => u.classList.add('drawn') }));
+/* 8. gentle section reveals */
 ['.values>div'].forEach(sel => {
   gsap.from(sel, { y: 36, autoAlpha: 0, duration: .7, stagger: .1, ease: 'power3.out', scrollTrigger: { trigger: $(sel).parentElement, start: 'top 90%', once: true } });
 });

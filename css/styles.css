@@ -3,26 +3,30 @@
 @font-face{font-family:Montserrat;font-weight:700;font-display:swap;src:url(../assets/fonts/montserrat-bold.woff2) format('woff2')}
 @font-face{font-family:Montserrat;font-weight:800 900;font-display:swap;src:url(../assets/fonts/montserrat-extrabold.woff2) format('woff2')}
 
+/* Fonts: h1 and h2 use --font-heading, everything else --font-body.
+   For the whole site in the heading font: --font-body:var(--font-heading) */
+:root{--font-heading:Arial,Helvetica,sans-serif;--font-body:Montserrat,system-ui,sans-serif}
 /* Logo widths: change the size here (height follows). Phone values are in the media queries below. */
 :root{--logo-header:192px;--logo-loader:min(90vw,720px);--logo-footer:240px}
 @media(max-width:760px){:root{--logo-header:154px;--logo-footer:200px}}
 @media(max-width:380px){:root{--logo-header:130px}}
 /* Text sizes: change them here. Phone values are in the second rule. */
-:root{--fs-h2:clamp(1.6rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.52rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-name:.95rem;--fs-price:.98rem;--fs-btn:.85rem;--fs-tab:.8rem}
+:root{--fs-h2:clamp(1.7rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.6rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-name:.95rem;--fs-price:.98rem;--fs-btn:.85rem;--fs-tab:.8rem}
 @media(max-width:760px){:root{--fs-name:.8rem;--fs-price:.86rem;--fs-btn:.82rem;--fs-tab:.76rem}}
 /* Colours: change the palette here. index.html repeats --bg and --navy for the first paint (inline style and theme colour). */
 :root,::backdrop{--bg:#f7f7f5;--white:#ffffff;--soft:#e8ecf2;--navy:#12223d;--navy-hover:#1d3560;--ink:#151b26;--grey:#68717d;--muted:var(--grey);--line:#dfe4eb;--whatsapp:#25d366;--error:#b3261e;--beige:#f2f0ee}
 :root{--head:72px;--pad:max(clamp(18px,5.3vw,90px),env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box}
 html{scrollbar-gutter:stable}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Montserrat,system-ui,sans-serif;font-size:var(--fs-body);line-height:1.6;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:var(--fs-body);line-height:1.6;overflow-x:clip}
 html:has(dialog[open]){overflow:hidden}
 img,svg{display:block;max-width:100%}
 a{color:inherit;text-decoration:none}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.03em;font-weight:800}
-h2{font-size:var(--fs-h2);letter-spacing:-.045em}
+h1,h2{font-family:var(--font-heading);font-weight:600;letter-spacing:-.04em;line-height:1.12;color:var(--navy);text-wrap:balance}
+h2{font-size:var(--fs-h2)}
 p{margin:0 0 14px}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--navy);outline-offset:3px}
@@ -34,10 +38,6 @@ p{margin:0 0 14px}
 /* the logo's three bars, shown by cropping the logo file itself */
 .mark{display:inline-block;flex:none;height:16px;aspect-ratio:235/263;background:url(../assets/img/logo.png) 65.4231% 0/auto 100%}
 .kicker{display:flex;align-items:center;gap:11px;text-transform:uppercase;letter-spacing:.15em;font-weight:700;font-size:.72rem;color:var(--navy);margin:0 0 14px}
-.u{position:relative;display:inline-block}
-.u::after{content:'';position:absolute;left:0;right:0;bottom:-.1em;height:.09em;min-height:3px;background:var(--navy);transform-origin:left;transition:transform .9s cubic-bezier(.7,0,.2,1) .15s}
-.js-anim .u::after{transform:scaleX(0)}
-.js-anim .u.drawn::after{transform:scaleX(1)}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:13px 24px;border:1.5px solid transparent;border-radius:8px;font-weight:700;font-size:var(--fs-btn);line-height:1.3;text-align:center;transition:background-color .2s,border-color .2s,color .2s}
 .primary{background:var(--navy);color:var(--white)}
@@ -101,6 +101,7 @@ p{margin:0 0 14px}
 .section{max-width:1500px;margin:0 auto;padding:clamp(56px,8vw,104px) var(--pad)}
 .section-top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:30px}
 .section-top h2{margin-bottom:14px}
+.section-top>h2{margin-bottom:0}
 .section-top p.muted{margin:0}
 .price-note{font-size:.76rem;color:var(--muted);margin:4px 0 0}
 .shop-tools{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
@@ -160,8 +161,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:10px;background:va
 .dark{background:var(--navy);color:var(--white);--muted:color-mix(in srgb,var(--white) 76%,var(--navy))}
 .dark+.dark{border-top:1px solid color-mix(in srgb,var(--white) 16%,transparent)}
 .dark :focus-visible{outline-color:var(--white)}
-.dark h2{margin-bottom:16px}
-.dark .u::after{background:var(--white)}
+.dark h2{margin-bottom:16px;color:inherit}
 .packs,.fabrics{display:grid;grid-template-columns:1.03fr 1fr;gap:clamp(24px,4vw,56px);align-items:center}
 .packs>*,.fabrics>*{min-width:0}
 .packs-photo{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:14px;box-shadow:0 24px 50px -20px #0008}
@@ -252,6 +252,8 @@ dialog[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
 .detail-image .out{animation:fade-out .3s ease both}
 @keyframes fade{from{opacity:0}}
 @keyframes fade-out{to{opacity:0}}
+/* the popup's h2 is a product name, so it keeps the product type */
+.detail h2{font-family:var(--font-body);font-weight:800;letter-spacing:-.045em;line-height:1.1;color:inherit}
 .detail .price{font-size:1.25rem;margin:8px 0 4px}
 fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
 legend{font-size:.8rem;font-weight:700;padding:0;margin-bottom:9px}
