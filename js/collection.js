@@ -124,8 +124,32 @@ function showDetails(p) {
   const vest = p.category === 'Vests', ranges = sizeChart[vest ? 'chest' : 'waist'];
   $('quickChart').innerHTML = `<table><thead><tr><th>Size</th><th>${vest ? 'Chest (in)' : 'Waist (in)'}</th></tr></thead><tbody>${sizes.map((s, k) => `<tr><td>${s}</td><td>${ranges[k].join('–')}</td></tr>`).join('')}</tbody></table>`;
   $('quickColors').innerHTML = catalog.filter(x => x.category === p.category).map(x => `<button type="button" class="fw-variant ${x.id === p.id ? 'active' : ''}" data-product="${x.id}" aria-pressed="${x.id === p.id}" title="${x.name} · ${x.color}" aria-label="View ${x.name} in ${x.color}"><span class="fw-variant-swatch" style="background:${x.hex}" aria-hidden="true"></span><span>${x.color}</span></button>`).join('');
+  showSimilar(p);
   $('pinInput').value = ''; $('pinResult').textContent = '';
 }
+
+/* ---------- similar products: the same category first, then the rest ---------- */
+const similarRow = $('quickSimilar'), similarPrev = $('similarPrev'), similarNext = $('similarNext');
+function showSimilar(p) {
+  const list = catalog.filter(x => x.id !== p.id).sort((a, b) => (b.category === p.category) - (a.category === p.category)).slice(0, 5);
+  similarRow.innerHTML = list.map(x => `<button type="button" class="fw-similar-card" data-product="${x.id}"><img src="${photo(x)}" width="512" height="512" loading="lazy" alt=""><span class="fw-similar-name">${x.name}</span><span class="fw-similar-fabric">${fabricName(x)} · ${x.color}</span><span class="fw-similar-price">${money(x.price)}</span></button>`).join('');
+}
+function similarArrows() {
+  const atStart = similarRow.scrollLeft <= 1, atEnd = similarRow.scrollLeft >= similarRow.scrollWidth - similarRow.clientWidth - 1;
+  const lost = (atStart && document.activeElement === similarPrev) || (atEnd && document.activeElement === similarNext);
+  similarPrev.disabled = atStart; similarNext.disabled = atEnd;
+  // a disabled button drops the focus: hand it to the other arrow
+  if (lost) (atStart ? similarNext : similarPrev).focus({ preventScroll: true });
+}
+function similarStep(direction) {
+  const step = similarRow.firstElementChild.offsetWidth + 10;
+  similarRow.scrollBy({ left: direction * step * Math.max(1, Math.floor(similarRow.clientWidth / step)), behavior: calm() ? 'auto' : 'smooth' });
+}
+similarRow.addEventListener('scroll', similarArrows, { passive: true });
+// the row has no width until the popup is shown
+new ResizeObserver(similarArrows).observe(similarRow);
+similarPrev.addEventListener('click', () => similarStep(-1));
+similarNext.addEventListener('click', () => similarStep(1));
 
 /* ---------- Try Fit viewer ---------- */
 let fwAngle = 0, fwSpinTimer = null, fwZoomLocked = false, fwHovered = false, fwDrag = null, fwHoverSuppressed = false, fwPanX = 50, fwPanY = 50;
@@ -352,11 +376,12 @@ function selectSize(size) {
   currentSize = size;
   all('#sizeOptions .size').forEach(el => { el.classList.toggle('active', el.dataset.size === size); el.setAttribute('aria-pressed', String(el.dataset.size === size)); });
 }
-// size: preselected by the fit finder. fromColour: a colour or style picked inside the popup keeps the view mode
-function quickView(id, size, fromColour = false) {
-  const keepFeature = fromColour ? fwFeatureMode : 'product', keepModel = fromColour && tryFitMode;
+// size: preselected by the fit finder. from: 'colour' or 'similar' for a pick inside the popup, which keeps the view mode
+function quickView(id, size, from) {
+  const keepFeature = from ? fwFeatureMode : 'product';
   if (!product(id)) return;
   current = product(id); currentSize = '';
+  const keepModel = Boolean(from) && tryFitMode && fwAvailableAngles(id).length > 0;
   $('quickTitle').textContent = current.name;
   $('quickCategory').textContent = 'FITWERZ / ' + current.category;
   $('quickFabric').textContent = `${fabricName(current)} · ${current.color}`;
@@ -368,12 +393,16 @@ function quickView(id, size, fromColour = false) {
   $('sizeError').textContent = '';
   $('sizeOptions').innerHTML = sizes.map(s => `<button type="button" class="size" data-size="${s}" aria-pressed="false">${s}</button>`).join('');
   selectSize(size || glue.presetSize(current));
-  setTryFitMode(keepModel, fromColour);
+  setTryFitMode(keepModel, Boolean(from));
   if (keepFeature === 'micro') fwSelectMicro();
-  if (fromColour && productDialog.open) {
+  if (from === 'colour' && productDialog.open) {
     $('quickColors').querySelector('.active')?.focus({ preventScroll: true });
     if ((tryFitMode || fwFeatureMode === 'micro') && phone()) toSwitch();
+  } else if (from === 'similar' && productDialog.open) {
+    $('quickTitle').focus({ preventScroll: true });
+    productDialog.scrollTop = 0;
   } else glue.openDialog(productDialog);
+  similarRow.scrollLeft = 0; similarArrows();
 }
 productDialog.addEventListener('close', () => { if (!productDialog.open) { tryFitMode = false; fwResetViewer(); } });
 $('sizeOptions').addEventListener('click', e => {

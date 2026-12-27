@@ -272,3 +272,23 @@ dialog#compareOverlay.fw-modal{max-width:900px;padding:24px 26px 22px}
 
 /* not in the reference: there, hovering the selected microscope button leaves white text on pale blue */
 #productOverlay .fw-core-btn[aria-pressed="true"]:hover:not(:disabled){background:var(--navy);border-color:var(--navy)}
+
+/* ---------- similar products, at the foot of the popup ---------- */
+#productOverlay .quick-content{min-width:0}
+#productOverlay .detail-block details:last-child{border-bottom:0}
+#productOverlay .fw-similar{border-top:1px solid #e2e7ed;padding-top:30px}
+#productOverlay .fw-similar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#productOverlay .fw-similar h3{font-size:18px;font-weight:600;letter-spacing:-.04em;line-height:1.12;color:var(--navy)}
+#productOverlay .fw-similar-arrows{display:none;gap:6px}
+#productOverlay .fw-similar-arrows button{width:32px;height:32px;border:1px solid #cdd6df;background:#fff;color:var(--navy);font-size:20px;line-height:1}
+#productOverlay .fw-similar-arrows button:disabled{opacity:.35;cursor:default}
+#productOverlay .fw-similar-row{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+#productOverlay .fw-similar-row::-webkit-scrollbar{display:none}
+#productOverlay .fw-similar-card{flex:0 0 160px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:0;border:0;background:none;text-align:left;scroll-snap-align:start;color:var(--navy);line-height:1.35}
+#productOverlay .fw-similar-card:focus-visible{outline-offset:-2px}
+#productOverlay .fw-similar-card img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:contain;background:var(--beige);margin-bottom:5px}
+#productOverlay .fw-similar-name{font-size:12px;font-weight:700}
+#productOverlay .fw-similar-fabric{font-size:11px;color:var(--muted)}
+#productOverlay .fw-similar-price{font-size:13px;font-weight:700}
+@media(max-width:760px){#productOverlay .fw-similar-card{flex-basis:175px}}
+@media(any-hover:hover) and (any-pointer:fine){#productOverlay .fw-similar-arrows{display:flex}}

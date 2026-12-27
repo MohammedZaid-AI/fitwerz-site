@@ -568,7 +568,7 @@ document.addEventListener('click', e => {
   const d = el.dataset;
   if ('close' in d) el.closest('dialog').close();
   else if (d.category) { collection.setCategory(d.category, el.matches('.tab')); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
-  else if (d.product) collection.quickView(d.product, d.size, !!el.closest('#quickColors'));
+  else if (d.product) collection.quickView(d.product, d.size, el.closest('#quickColors') ? 'colour' : el.closest('#quickSimilar') ? 'similar' : '');
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
   else if (d.fabric) { collection.showFabric(d.fabric); toTitle(); }

@@ -265,7 +265,7 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 </section>
 <div id="quickModelStatus" class="fw-model-status" aria-live="polite"></div>
 </div>
-<div class="quick-content"><p id="quickCategory"></p><h2 id="quickTitle"></h2><p id="quickFabric"></p><p id="quickDesc"></p><span class="qprice" id="quickPrice"></span><div class="size-label"><span>Explore colours and styles</span></div>
+<div class="quick-content"><p id="quickCategory"></p><h2 id="quickTitle" tabindex="-1"></h2><p id="quickFabric"></p><p id="quickDesc"></p><span class="qprice" id="quickPrice"></span><div class="size-label"><span>Explore colours and styles</span></div>
 <div class="color-variants" id="quickColors"></div>
 <button class="fw-fit-suggestion" id="quickTryFitAction" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.3"></circle><path d="M4 9l4-2h8l4 2M12 7v7m-4-5 1 6-1 7m8-13-1 6 1 7M9 15h6"></path></svg> <span id="quickFitActionText">Try Fit · see on a model</span><span aria-hidden="true" class="fw-fit-arrow">→</span></button><div class="size-label"><span>Choose size</span><button type="button" class="text-button" id="quickFit" data-act="size-guide">Fit guide</button></div>
 <div class="sizes" id="sizeOptions"></div>
@@ -278,6 +278,8 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <p id="pinResult" class="pin-result" role="status"></p></details>
 <details><summary>Customer reviews</summary><p>Verified customer reviews will be available after launch. No ratings have been invented for this concept.</p></details>
 </div>
+<section class="fw-similar" aria-labelledby="similarTitle"><div class="fw-similar-head"><h3 id="similarTitle">Similar products</h3><div class="fw-similar-arrows"><button type="button" id="similarPrev" aria-label="Previous similar products" aria-controls="quickSimilar">&#8249;</button><button type="button" id="similarNext" aria-label="Next similar products" aria-controls="quickSimilar">&#8250;</button></div></div>
+<div class="fw-similar-row" id="quickSimilar"></div></section>
 </div>
 </div>
 </dialog>
