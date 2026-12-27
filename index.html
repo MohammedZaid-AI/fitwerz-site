@@ -40,9 +40,11 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
 <link rel="preload" as="image" href="assets/img/logo.png">
 <link rel="preload" as="image" href="assets/video/hero-poster.jpg">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/collection.css">
 <script defer src="js/vendor/gsap.min.js"></script>
 <script defer src="js/vendor/ScrollTrigger.min.js"></script>
 <script defer src="js/data.js"></script>
+<script defer src="js/collection.js"></script>
 <script defer src="js/shop.js"></script>
 <script defer src="js/fx.js"></script>
 </head>
@@ -133,30 +135,24 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
     <p>Preview of proposed products and indicative launch prices. Final materials, sizing and pricing to be confirmed.</p>
   </div>
   <div class="toolrow">
-    <div class="tabs" role="group" aria-label="Product category">
-      <button class="tab" data-category="All" aria-pressed="true">All</button>
-      <button class="tab" data-category="Trunks" aria-pressed="false">Trunks</button>
-      <button class="tab" data-category="Briefs" aria-pressed="false">Briefs</button>
-      <button class="tab" data-category="Vests" aria-pressed="false">Vests</button>
+    <div class="tabs" role="group" aria-label="Filter categories">
+      <button type="button" class="tab active" data-category="All" aria-pressed="true">All</button>
+      <button type="button" class="tab" data-category="Trunks" aria-pressed="false">Trunks</button>
+      <button type="button" class="tab" data-category="Briefs" aria-pressed="false">Briefs</button>
+      <button type="button" class="tab" data-category="Vests" aria-pressed="false">Vests</button>
     </div>
-    <div class="filters">
+    <div class="filter">
       <input id="search" type="search" placeholder="Search collection" aria-label="Search collection">
       <select id="fabric-filter" aria-label="Filter by fabric"><option value="">All fabrics</option></select>
-      <select id="colour-filter" aria-label="Filter by colour"><option value="">All colours</option></select>
-      <select id="sort" aria-label="Sort products">
-        <option value="featured">Featured</option>
-        <option value="low">Price: low to high</option>
-        <option value="high">Price: high to low</option>
-      </select>
+      <select id="colour-filter" aria-label="Filter by colour"><option value="">All colours</option><option>Black</option><option>Navy</option><option>White</option><option>Charcoal</option></select>
+      <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
     </div>
   </div>
-  <div class="filter-chip" id="fabric-chip" hidden><span>Showing <b></b></span><button type="button" data-act="clear-filters" aria-label="Clear filter">Clear</button></div>
-  <div class="catalog-status">
-    <p class="result-info" id="result-info" aria-live="polite"></p>
-    <button type="button" class="auto-colour" id="auto-colour" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button>
+  <div class="fw-catalog-status">
+    <div class="results" id="results" aria-live="polite"></div>
+    <button type="button" id="fwAutoColour" class="fw-auto-colour" aria-label="Pause automatic colour cycling" hidden><svg viewBox="0 0 24 24" aria-hidden="true" id="fwAutoColourIcon"><path d="M9 5v14M15 5v14"/></svg><span id="fwAutoColourLabel">Pause colours</span></button>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="no-match" id="empty" hidden>No products match. <button type="button" class="text-btn" data-act="clear-filters">Clear filters</button></div>
 </section>
 
 <section class="dark" id="packs" aria-labelledby="packs-title">
@@ -183,9 +179,9 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
       <p class="muted">Explore the proposed fabrics and find the collection that suits your routine.</p>
     </div>
     <div class="fabric-links">
-      <button type="button" data-fabric="bamboo"><strong>Bamboo Blend</strong><small>Proposed for the vest and the Essentials Set</small></button>
-      <button type="button" data-fabric="micromodal"><strong>MicroModal Stretch</strong><small>Proposed for the Airsoft trunk</small></button>
-      <button type="button" data-fabric="polyamide"><strong>Polyamide Stretch</strong><small>Proposed for the signature trunk, brief and trunks trio</small></button>
+      <button type="button" data-fabric="bamboo"><strong>Bamboo Blend</strong><small>Proposed for the white brief and the rib vest</small></button>
+      <button type="button" data-fabric="micromodal"><strong>MicroModal Stretch</strong><small>Proposed for the navy trunk</small></button>
+      <button type="button" data-fabric="polyamide"><strong>Polyamide Stretch</strong><small>Proposed for the black trunk, black brief and crew neck vest</small></button>
       <button type="button" data-shop="All"><strong>All Essentials <span aria-hidden="true">&#8599;&#xFE0E;</span></strong><small>Explore the full range</small></button>
     </div>
   </div>
@@ -251,7 +247,47 @@ html,body{background:var(--bg,#f7f7f5);margin:0}
   <div class="footer-bottom"><span>&copy; 2026 FITWERZ</span><span>India &middot; INR &#8377;</span><span>Launch preview</span></div>
 </footer>
 
-<dialog id="product-dialog" class="modal wide" aria-label="Product details"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
+<dialog id="productOverlay" class="fw-modal" aria-labelledby="quickTitle">
+<button class="close" type="button" data-close aria-label="Close product details">×</button><div class="quick-layout"><div class="quick-media"><div class="fw-view-switch" role="group" aria-label="Product preview mode"><button type="button" id="quickProductView" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m3 16 5-5 4 4 3-3 6 6"></path><circle cx="16" cy="8" r="1.5"></circle></svg> Product view</button><button type="button" id="quickTryFit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.3"></circle><path d="M4 9l4-2h8l4 2M12 7v7m-4-5 1 6-1 7m8-13-1 6 1 7M9 15h6"></path></svg> Try Fit</button><button type="button" id="fwMicroTab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19h11M9 19v-4m5-12-5 8m3-9 5 3m-8 7 4 2m-5-3-2 3m5 3c5 2 10-3 8-8M4 22h16"/><circle cx="14" cy="10" r="2"/></svg> Fabric Microscope</button></div>
+<div id="quickPhoto"><img class="shot" alt="" width="512" height="512"></div>
+<div class="fw-model-preview" id="quickModelPreview" hidden><div class="fw-model-image-wrap" id="fwModelStage" tabindex="0" role="group" aria-label="3D-style model viewer. Drag horizontally or use left and right arrows to rotate. Hover to zoom, or use the Zoom button."><div class="fw-view-hud"><span id="fwViewAngleCount">3D VIEW · 4 ANGLES</span><span class="fw-view-angle" id="fwModelAngle">Front · 0°</span></div>
+<img id="quickModelImage" alt="" decoding="async" draggable="false"></div>
+<div class="fw-view-controls"><div class="fw-angle-row" role="group" aria-label="Model viewing angle"><button type="button" data-fw-angle="0" aria-pressed="true">Front</button><button type="button" data-fw-angle="1" aria-pressed="false">Right</button><button type="button" data-fw-angle="2" aria-pressed="false">Back</button><button type="button" data-fw-angle="3" aria-pressed="false">Left</button></div>
+<div class="fw-rotation-tools"><button class="fw-tool" type="button" id="fwSpin" aria-pressed="false" aria-label="Auto rotate available model views"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3.1 6.8M3 5v7h7"/></svg><span id="fwSpinLabel">Auto rotate</span></button><button class="fw-tool" type="button" id="fwZoom" aria-pressed="false" aria-label="Toggle 2× zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7.5v6m-3-3h6"/></svg><span id="fwZoomLabel">Zoom 2×</span></button><button class="fw-tool" type="button" id="fwReset" aria-label="Reset angle and zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="3"/></svg>Reset</button></div>
+<p class="fw-view-help"><span class="fw-view-help-mouse">Drag to rotate · hover to zoom 2×.</span><span class="fw-view-help-touch">Swipe to rotate · tap Zoom to magnify.</span></p></div>
+<div class="fw-model-meta"><strong id="quickModelLabel"></strong><small>AI-generated multi-angle preview, not a true 3D scan. Actual fit and shade may vary; use the size guide.</small></div>
+</div>
+<section class="fw-extra-panel" id="fwMicroPreview" hidden aria-label="FITWERZ Fabric Microscope"><div class="fw-extra-stage" id="fwMicroStage" tabindex="0" role="group" aria-label="Illustrative fabric detail viewer. Select a detail and magnification or use arrow keys to pan."><span class="fw-extra-head" id="fwMicroCaption">MACRO VIEW</span><img id="fwMicroImage" alt="" decoding="async" draggable="false"></div>
+<div class="fw-extra-controls"><div class="fw-control-heading">Inspect garment details</div>
+<div class="fw-micro-zones" role="group" aria-label="Detail area"><button type="button" class="fw-core-btn" data-fw-zone="overview" aria-pressed="true">Overview</button><button type="button" class="fw-core-btn" data-fw-zone="texture" aria-pressed="false">Texture</button><button type="button" class="fw-core-btn" data-fw-zone="trim" id="fwMicroTrim" aria-pressed="false">Waistband</button><button type="button" class="fw-core-btn" data-fw-zone="finish" aria-pressed="false">Stitching</button></div>
+<div class="fw-micro-range"><label for="fwMicroRange">Magnify</label><input type="range" id="fwMicroRange" min="1" max="5" step="1" value="1" aria-label="Fabric magnification from 1 to 5 times" aria-valuetext="1 times"><output id="fwMicroScaleValue" for="fwMicroRange">1×</output></div>
+<p class="fw-extra-note">AI-generated macro illustration, not a photograph of a manufactured sample. Texture, stitching and fabric composition are indicative.</p></div>
+</section>
+<div id="quickModelStatus" class="fw-model-status" aria-live="polite"></div>
+</div>
+<div class="quick-content"><p id="quickCategory"></p><h2 id="quickTitle"></h2><p id="quickFabric"></p><p id="quickDesc"></p><span class="qprice" id="quickPrice"></span><div class="size-label"><span>Explore colours and styles</span></div>
+<div class="color-variants" id="quickColors"></div>
+<button class="fw-fit-suggestion" id="quickTryFitAction" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.3"></circle><path d="M4 9l4-2h8l4 2M12 7v7m-4-5 1 6-1 7m8-13-1 6 1 7M9 15h6"></path></svg> <span id="quickFitActionText">Try Fit · see on a model</span><span aria-hidden="true" class="fw-fit-arrow">→</span></button><div class="size-label"><span>Choose size</span><button type="button" class="text-button" id="quickFit" data-act="size-guide">Fit guide</button></div>
+<div class="sizes" id="sizeOptions"></div>
+<button type="button" class="primary wide" id="addToBag">Add to bag</button><button type="button" class="fw-quick-compare" id="fwQuickCompare"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h-4v16h4m8-16h4v16h-4m-4-16v16M2 8h8m4 8h8"/></svg> Compare this product</button><div class="error" id="sizeError" role="status"></div>
+<p>Indicative price and concept imagery. Final specifications pending.</p><div class="detail-block"><details><summary>Fabric & design</summary><p id="quickComposition"></p><p>Signature three-bar E emblem and understated finish.</p></details>
+<details><summary>Illustrative size chart</summary><div id="quickChart"></div>
+<p>Measurements in inches. Supplier chart to be confirmed.</p></details>
+<details><summary>Garment care</summary><p>Proposed general guidance: wash with similar colours and avoid bleach. Follow the final garment care label.</p></details>
+<details><summary>Delivery & availability</summary><p>Enter an Indian PIN code to validate the format. Live serviceability is not connected.</p><div class="pin-row"><input id="pinInput" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="Indian postal PIN code"><button type="button" id="pinCheck">CHECK</button></div>
+<p id="pinResult" class="pin-result" role="status"></p></details>
+<details><summary>Customer reviews</summary><p>Verified customer reviews will be available after launch. No ratings have been invented for this concept.</p></details>
+</div>
+</div>
+</div>
+</dialog>
+<dialog id="compareOverlay" class="fw-modal" aria-labelledby="fwCompareTitle">
+<button class="close" type="button" data-close aria-label="Close product comparison">×</button><div class="fw-compare-heading"><h2 id="fwCompareTitle">Compare products</h2><p>Change any product to see an instant comparison.</p></div>
+<div class="fw-easy-toolbar"><label class="fw-difference-toggle"><input type="checkbox" id="fwDifferencesOnly"> Differences only</label><button class="fw-compare-btn" type="button" id="fwCompareThird">+ Add third product</button></div>
+<div id="fwCompareMsg" class="fw-price-summary" role="status"></div>
+<div id="fwCompareGrid" class="fw-compare-grid" role="region" aria-label="Side-by-side product comparison"></div>
+<p class="fw-compare-note">Proposed product specifications and indicative prices. Final fabric composition, measurements and performance are subject to sample testing.</p>
+</dialog>
 <dialog id="fit-dialog" class="modal" aria-label="Fit finder"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
 <dialog id="pack-dialog" class="modal" aria-labelledby="pack-title">
   <button class="close" data-close aria-label="Close">&times;</button>

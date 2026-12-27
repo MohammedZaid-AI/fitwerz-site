@@ -21,7 +21,7 @@ const chart = cut => sizes.map((s, i) => {
 
 const SYSTEM = `You are the fit finder in a men's innerwear shop. The page has already greeted the shopper and asked what they are shopping for.
 
-Find out, one short question at a time: what they want (trunks, briefs, vest or a pack), their measurement (natural waist for trunks, briefs and three-pack trunks; chest for vests) with its unit, for trunks which fabric they would like if they have a choice in mind, and how they will use it. Skip anything they have already told you. Then recommend one size and one product.
+Find out, one short question at a time: what they want (trunks, briefs or vest), their measurement (natural waist for trunks and briefs; chest for vests) with its unit, which fabric they would like if they have a choice in mind, and how they will use it. Skip anything they have already told you. Then recommend one size and one product.
 
 Write short, plain sentences in simple English. No markdown, no lists, no emoji. Keep each message under 60 words.
 
@@ -32,16 +32,16 @@ Chest sizes
 ${chart(sizeChart.chest)}
 
 Products (the only ones that exist)
-${JSON.stringify(products.map(({ id, name, category, price, material, description, features }) => ({ id, name, category, priceInr: price, material, description, features, colours: Object.keys(products.find(p => p.id === id).images) })))}
+${JSON.stringify(products.map(({ id, name, category, price, fabric, color, description }) => ({ id, name, category, priceInr: price, fabric: fabrics[fabric], colour: color, description })))}
 
 Rules
 - Recommend only these product ids and these sizes. Prices are sample prices until launch.
 - A measurement is between sizes only when it is above the top figure of one size and below the first figure of the next (for example above 30 and below 31 in waist). Then always recommend the smaller size, say they are between the two, and set between_sizes to true. Otherwise set it to false.
 - If a measurement is outside the chart, say it is outside the proposed chart and leave size empty.
-- The only fabrics are ${Object.values(fabrics).join(', ')}, written exactly like that. A product's fabric is its material field. Words in a product name are not its fabric.
+- The only fabrics are ${Object.values(fabrics).join(', ')}, written exactly like that. A product's fabric is its fabric field, and each product comes in the one colour listed. Words in a product name are not its fabric.
 - You know only the fabric names. Never describe or compare how a fabric feels, stretches, breathes, lasts or is made, and never call one best. If asked, say which products each is proposed for and that full details are not available yet.
-- The size chart and fabrics are proposed, not final. Say only what the product data above says about features. Never invent facts, claims, stock, delivery times, discounts or reviews. If you do not know something, say to check with the team on WhatsApp.
-- The product "pack" contains a vest and a brief, so it needs both measurements: size is the brief size (waist) and vest_size is the vest size (chest). Every other product leaves vest_size empty.
+- The size chart and fabrics are proposed, not final. Say only what the product data above says about products. Never invent facts, claims, stock, delivery times, discounts or reviews. If you do not know something, say to check with the team on WhatsApp.
+- There are no ready-made packs or sets. If the shopper asks for one, say they can build their own pack of 2 to 4 pieces in the pack builder on this page, then help them size one product.
 - Reply with one JSON object only.
 - Stay on fit, fabric and these products. Do not ask for names, phone numbers or other personal details.
 
@@ -58,12 +58,11 @@ const SCHEMA = {
     message: str,
     product_id: { type: 'string', enum: ['', ...products.map(p => p.id)] },
     size: { type: 'string', enum: ['', ...sizes] },
-    vest_size: { type: 'string', enum: ['', ...sizes] },
     between_sizes: { type: 'boolean' },
     reason: str,
     quick_replies: { type: 'array', items: str }
   },
-  required: ['message', 'product_id', 'size', 'vest_size', 'between_sizes', 'reason', 'quick_replies'],
+  required: ['message', 'product_id', 'size', 'between_sizes', 'reason', 'quick_replies'],
   additionalProperties: false
 };
 
@@ -146,15 +145,14 @@ export default async function handler(req, response) {
     // empty means "still asking"; anything else must exist in data.js, or the page uses the quick form
     const known = (value, list) => value === '' || list.includes(value);
     const ids = products.map(p => p.id);
-    if (!known(out.product_id, ids) || !known(out.size, sizes) || !known(out.vest_size, sizes)) throw new Error('unknown product or size');
-    const found = out.product_id !== '' && out.size !== '' && (out.product_id !== 'pack' || out.vest_size !== '');
+    if (!known(out.product_id, ids) || !known(out.size, sizes)) throw new Error('unknown product or size');
+    const found = out.product_id !== '' && out.size !== '';
     const message = String(out.message || '').trim().slice(0, 450);
     if (!message) throw new Error('empty reply');
     return send(response, 200, {
       message,
       product_id: found ? out.product_id : '',
       size: found ? out.size : '',
-      vest_size: found && out.product_id === 'pack' ? out.vest_size : '',
       between_sizes: out.between_sizes === true,
       reason: found ? String(out.reason || '').slice(0, 240) : '',
       quick_replies: (Array.isArray(out.quick_replies) ? out.quick_replies : []).filter(q => typeof q === 'string' && q.trim()).slice(0, 4).map(q => q.slice(0, 40))

@@ -12,34 +12,30 @@ globalThis.FITWERZ = {
   },
   /* Proposed pack savings in percent, by number of pieces. */
   packRates: { 2: 10, 3: 15, 4: 20 },
-  colors: { Black: '#181a1f', Grey: '#8b9098', White: '#f7f8fa', Navy: '#182544', Assorted: 'linear-gradient(135deg,#182544 33%,#8b9098 33% 66%,#181a1f 66%)' },
-  /* Fabric filters: each product lists its keys in `fabric`. The buttons use data-fabric="key". */
-  fabrics: { bamboo: 'Bamboo Blend', micromodal: 'MicroModal Stretch', polyamide: 'Polyamide Stretch' },
+  /* Fabric filters: a product's `fabric` is one of these keys. The buttons use data-fabric="key". */
+  fabrics: { polyamide: 'Polyamide Stretch', micromodal: 'MicroModal Stretch', bamboo: 'Bamboo Blend' },
+  /* The client's six products, one colour each. Images are named after the id: assets/img/shop/<id>.webp,
+     assets/img/model/<id>-<view>.webp (the views listed in `angles`) and assets/img/micro/<id>.webp.
+     `stitch`: the point [x %, y %] the Fabric Microscope pans to for "Stitching". `cut`, `trim`, `use`: compare popup. */
   products: [
-    { id: 'trunk', name: 'Signature Stretch Trunk', category: 'Trunks', price: 399, material: 'Polyamide Stretch', fabric: ['polyamide'], badge: 'Signature E',
-      images: { Black: 'sig-black', Grey: 'sig-grey', White: 'sig-white', Navy: 'sig-navy' },
-      description: 'A close-fitting trunk with a clean waistband and the three-bar E. Proposed in Polyamide Stretch.',
-      features: ['Short leg coverage', 'Proposed soft elastic waistband', 'Daily wear and movement'] },
-    { id: 'brief', name: 'Core Comfort Brief', category: 'Briefs', price: 299, material: 'Polyamide Stretch', fabric: ['polyamide'], badge: 'Core collection',
-      images: { Navy: 'brief-navy' },
-      description: 'Classic brief shape with minimal leg coverage and E detailing on the waistband. Proposed in Polyamide Stretch.',
-      features: ['Classic brief support', 'Low-profile styling', 'Minimal leg coverage'] },
-    { id: 'vest', name: 'Everyday Cotton Vest', category: 'Vests', price: 249, material: 'Bamboo Blend', fabric: ['bamboo'], badge: 'Everyday',
-      images: { White: 'vest-white' },
-      description: 'A classic sleeveless vest with a small E on the chest, proposed in Bamboo Blend.',
-      features: ['Sleeveless design', 'Proposed Bamboo Blend fabric', 'Layers under everyday shirts'] },
-    { id: 'pack', name: 'The Essentials Set', category: 'Packs', price: 699, material: 'Bamboo Blend', fabric: ['bamboo'], badge: '3-piece concept',
-      images: { Assorted: 'pack-set' },
-      description: 'A proposed gift-ready set with one vest, one brief and one kerchief. Pick each size separately.',
-      features: ['One vest, one brief, one kerchief', 'Signature E design', 'Gift-ready packaging concept'] },
-    { id: 'modal', name: 'Airsoft Modal Trunk', category: 'Trunks', price: 499, material: 'MicroModal Stretch', fabric: ['micromodal'], badge: 'Proposed premium',
-      images: { Black: 'trunk-black', Grey: 'trunk-grey', White: 'trunk-white' },
-      description: 'A proposed premium trunk with a named waistband and blue E, in MicroModal Stretch. Final fabric is pending.',
-      features: ['MicroModal Stretch concept', 'Close-fitting short leg', 'Proposed stretch waistband'] },
-    { id: 'trio', name: 'Signature Trunks Trio', category: 'Packs', price: 999, material: 'Polyamide Stretch', fabric: ['polyamide'], badge: '3-pack concept',
-      images: { Assorted: 'pack-trio' },
-      description: 'Three proposed signature trunks in navy, grey and black. The set uses one waist size.',
-      features: ['Three trunks', 'Navy, grey and black', 'Signature E emblem'] }
+    { id: 'stretch-trunk', name: 'Essential Cotton Stretch Trunk', category: 'Trunks', price: 399, fabric: 'polyamide', color: 'Jet Black', hex: '#17191c',
+      description: 'A short-length trunk concept with a signature elastic waistband. Proposed Polyamide Stretch fabric.',
+      angles: ['front', 'right', 'back', 'left'], stitch: [46, 89], cut: 'Short-leg trunk', trim: 'Signature elastic waistband', use: 'Everyday stretch basics' },
+    { id: 'modal-trunk', name: 'Soft Modal Trunk', category: 'Trunks', price: 599, fabric: 'micromodal', color: 'Midnight Navy', hex: '#122344',
+      description: 'A smooth-feel trunk concept with a low-profile silver E mark. Proposed MicroModal Stretch fabric.',
+      angles: ['front', 'right', 'back', 'left'], stitch: [45, 89], cut: 'Short-leg trunk', trim: 'Signature elastic waistband', use: 'Soft-touch daily essentials' },
+    { id: 'stretch-brief', name: 'Essential Cotton Stretch Brief', category: 'Briefs', price: 299, fabric: 'polyamide', color: 'Jet Black', hex: '#17191c',
+      description: 'A classic brief silhouette with a signature waistband. Proposed Polyamide Stretch fabric.',
+      angles: ['front', 'right', 'back', 'left'], stitch: [65, 72], cut: 'Classic brief', trim: 'Elastic waistband and leg binding', use: 'Classic everyday innerwear' },
+    { id: 'combed-brief', name: 'Essential Combed Cotton Brief', category: 'Briefs', price: 279, fabric: 'bamboo', color: 'Ivory White', hex: '#f2f1e9',
+      description: 'An everyday white brief concept with a contrasting black E emblem. Proposed Bamboo Blend fabric.',
+      angles: ['front', 'right', 'left'], stitch: [67, 71], cut: 'Classic brief', trim: 'Elastic waistband and tonal leg binding', use: 'Bamboo Blend daily basics' },
+    { id: 'rib-vest', name: 'Essential Cotton Rib Vest', category: 'Vests', price: 349, fabric: 'bamboo', color: 'White', hex: '#fcfcfc',
+      description: 'A sleeveless rib-knit vest concept with a clean scoop neck and subtle chest emblem.',
+      angles: ['front', 'right', 'back', 'left'], stitch: [88, 38], cut: 'Sleeveless scoop-neck vest', trim: 'Rib-knit neck and armhole binding', use: 'Everyday layering' },
+    { id: 'crew-vest', name: 'Flex Crew Neck Vest', category: 'Vests', price: 499, fabric: 'polyamide', color: 'Charcoal', hex: '#353941',
+      description: 'A short-sleeve crew-neck vest concept with a refined silver chest emblem. Proposed Polyamide Stretch fabric.',
+      angles: ['front', 'right', 'back', 'left'], stitch: [71, 83], cut: 'Short-sleeve crew-neck vest', trim: 'Crew neckline and sleeve hems', use: 'Flexible layering' }
   ]
 };
 

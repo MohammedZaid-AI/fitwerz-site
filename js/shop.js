@@ -2,14 +2,15 @@
    Bag, saved items and orders stay in localStorage. The only network call is the AI fit chat (api/fit). */
 (() => {
 'use strict';
-const { tagline, products, sizes, sizeChart, recommendedSize, colors, contact, fabrics, packRates } = window.FITWERZ;
+const { tagline, products, sizes, sizeChart, recommendedSize, contact, fabrics, packRates } = window.FITWERZ;
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const byId = id => products.find(p => p.id === id);
 const money = n => '₹' + n.toLocaleString('en-IN');
-const img = (p, color) => `assets/img/${p.images[color || Object.keys(p.images)[0]]}.webp`;
+const img = p => `assets/img/shop/${p.id}.webp`;
+const inCategory = c => products.filter(p => p.category === c);
+const fabricName = p => fabrics[p.fabric];
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.5c0 4-8.8 10-8.8 10S3.2 12.5 3.2 8.5a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/></svg>';
 
 /* ---------- WhatsApp: every link comes from contact.whatsapp in data.js ---------- */
 const waNumber = contact.whatsapp.replace(/\D/g, '');
@@ -29,11 +30,10 @@ const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem('
 const write = (key, value) => { try { localStorage.setItem('fitwerz-' + key, JSON.stringify(value)); } catch {} };
 const list = v => Array.isArray(v) ? v : [];
 // a bag line is one product, or one custom pack: { pack: [{ id, color, size }], qty: 1 }
-const singles = products.filter(p => p.category !== 'Packs');
-const validPiece = x => x && singles.some(p => p.id === x.id) && Object.hasOwn(byId(x.id).images, x.color) && sizes.includes(x.size);
+const validPiece = x => x && byId(x.id)?.color === x.color && sizes.includes(x.size);
 const validLine = x => x && Number.isInteger(x.qty) && x.qty > 0 && (x.pack
   ? Array.isArray(x.pack) && Object.hasOwn(packRates, x.pack.length) && x.pack.every(validPiece)
-  : byId(x.id) && byId(x.id).images[x.color] && typeof x.size === 'string');
+  : byId(x.id)?.color === x.color && typeof x.size === 'string');
 let bag = list(read('bag', [])).filter(validLine);
 let saved = list(read('saved', [])).filter(byId);
 let orders = list(read('orders', [])).filter(o => o && Array.isArray(o.items) && o.items.every(validLine) && Number.isFinite(o.total));
@@ -88,232 +88,20 @@ function updateCounts() {
   set($('#saved-count'), saved.length);
 }
 
-/* ---------- collection (cards are built once, then filtered, reordered and recoloured) ---------- */
-const grid = $('#grid');
-let category = 'All';
-let fabric = null; // set by the dropdown and the fabric section; combines with the tabs, search and sort
-let colour = null; // colour dropdown: matching cards stay on that colour
-let picked = null; // category chosen from the category cards: shown in the chip
-
-// model photos in assets/img/hover/, named after the product photo they match. No file, no hover swap
-const HOVER = new Set(['sig-black', 'sig-navy']);
-const canHover = matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
-const dot = c => `<i style="background:${colors[c]}"></i>`;
-
-const cards = new Map(products.map(p => {
-  const el = document.createElement('article'), names = Object.keys(p.images);
-  el.className = 'card';
-  el.innerHTML = `<div class="card-in">
-    <div class="card-media">
-      <button class="card-view" data-product="${p.id}"><img class="card-photo" loading="lazy" width="880" height="880" alt="">${canHover ? '<img class="card-model" loading="lazy" width="553" height="940" alt="" aria-hidden="true" hidden>' : ''}</button>
-      <button class="heart" data-save="${p.id}">${HEART}</button>
-    </div>
-    <h3><button data-product="${p.id}">${p.name}</button></h3>
-    <p class="card-meta"></p>
-    <div class="card-row"><span class="price">${money(p.price)}</span>
-      ${names.length > 1 ? `<div class="card-colours" role="group" aria-label="Available colours">${names.map(c =>
-        `<button type="button" class="card-swatch" data-swatch="${c}" data-id="${p.id}" title="${c}" aria-label="Show ${p.name} in ${c}">${dot(c)}</button>`).join('')}<span class="card-colour-name"></span></div>` : ''}
-      <span class="card-colour"></span>
-    </div>
-    <button class="quick" data-product="${p.id}">Quick view&nbsp;&middot; select&nbsp;size</button>
-  </div>`;
-  grid.append(el);
-  setColour(el, p, names[0]);
-  return [p.id, el];
-}));
-
-// the colours a card may show: all of its own, or just the filtered one
-function choices(p) {
-  const names = Object.keys(p.images);
-  return colour ? names.filter(c => c === colour) : names;
-}
-function setColour(el, p, c) {
-  el.dataset.color = c;
-  const photo = $('.card-photo', el), model = $('.card-model', el), name = $('.card-colour-name', el);
-  photo.src = img(p, c);
-  photo.alt = `${p.name} in ${c}`;
-  if (model) {
-    model.hidden = !HOVER.has(p.images[c]);
-    if (model.hidden) model.removeAttribute('src'); else model.src = `assets/img/hover/${p.images[c]}.webp`;
-  }
-  $('.card-meta', el).textContent = `${p.material} · ${c}`;
-  $('.card-colour', el).innerHTML = dot(c) + c;
-  if (name) name.textContent = c;
-  $$('.card-swatch', el).forEach(b => b.setAttribute('aria-pressed', b.dataset.swatch === c));
-  $$('[data-product]', el).forEach(b => { b.dataset.color = c; });
-  $('.card-view', el).setAttribute('aria-label', `View ${p.name} in ${c}`);
-  $('.quick', el).setAttribute('aria-label', `Quick view ${p.name} in ${c}`);
-}
-// swaps once the new photo is ready, so the panel never flashes empty; a newer request wins
-async function showCardColour(id, c) {
-  const el = cards.get(id), p = byId(id), turn = el.turn = (el.turn || 0) + 1;
-  const next = new Image();
-  next.src = img(p, c);
-  try { await next.decode(); } catch {}
-  if (turn !== el.turn || !choices(p).includes(c)) return;
-  setColour(el, p, c);
-  const photo = $('.card-photo', el);
-  photo.classList.remove('fade');
-  void photo.offsetWidth; // restart the fade
-  photo.classList.add('fade');
-}
-
-/* colours cycle by themselves. Not under the mouse, a popup, a hidden tab or keyboard focus, and not right after a click */
-const autoButton = $('#auto-colour');
-let autoPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let hovered = false, holdUntil = 0;
-const hold = () => { holdUntil = Date.now() + 10000; };
-function paintAuto() {
-  autoButton.setAttribute('aria-label', `${autoPaused ? 'Resume' : 'Pause'} automatic colour cycling`);
-  $('span', autoButton).textContent = autoPaused ? 'Play colours' : 'Pause colours';
-  $('path', autoButton).setAttribute('d', autoPaused ? 'm8 5 12 7-12 7z' : 'M9 5v14M15 5v14');
-}
-autoButton.addEventListener('click', () => { autoPaused = !autoPaused; paintAuto(); });
-grid.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') hovered = true; });
-grid.addEventListener('pointerleave', () => { hovered = false; });
-grid.addEventListener('pointerdown', hold);
-paintAuto();
-setInterval(() => {
-  if (autoPaused || hovered || Date.now() < holdUntil || document.hidden || $('dialog[open]') || $(':focus-visible', grid)) return;
-  cards.forEach((el, id) => {
-    const list = choices(byId(id));
-    if (!el.hidden && list.length > 1) showCardColour(id, list[(list.indexOf(el.dataset.color) + 1) % list.length]);
-  });
-}, 4500);
-
-function syncHearts() {
-  cards.forEach((el, id) => {
-    const on = saved.includes(id), b = $('.heart', el);
-    b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', (on ? 'Remove saved ' : 'Save ') + byId(id).name);
-  });
-}
-const synonyms = { boxer: 'trunk', boxers: 'trunk', banian: 'vest', banyan: 'vest', singlet: 'vest', underpants: 'brief', gift: 'gift', gym: 'daily' };
-function matches(p, query) {
-  const words = [p.name, p.category, p.material, p.description, ...Object.keys(p.images), ...p.features].join(' ').toLowerCase();
-  return query.toLowerCase().split(/\s+/).filter(Boolean).every(t => words.includes(synonyms[t] || t));
-}
-function applyFilters() {
-  const query = $('#search').value.trim(), sort = $('#sort').value;
-  const order = [...products];
-  if (sort === 'low') order.sort((a, b) => a.price - b.price);
-  if (sort === 'high') order.sort((a, b) => b.price - a.price);
-  const shown = [];
-  order.forEach(p => {
-    const el = cards.get(p.id), list = choices(p);
-    const show = (category === 'All' || category === p.category) && (!fabric || p.fabric.includes(fabric)) && list.length > 0 && matches(p, query);
-    el.hidden = !show;
-    grid.append(el);
-    if (!show) return;
-    shown.push(p);
-    if (colour) { el.turn = (el.turn || 0) + 1; setColour(el, p, colour); }
-    const group = $('.card-colours', el);
-    if (group) group.hidden = list.length < 2;
-    $('.card-colour', el).hidden = list.length > 1;
-  });
-  title.textContent = category === 'All' ? 'The FITWERZ collection' : category;
-  $$('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.category === category));
-  $('#fabric-filter').value = fabric || '';
-  $('#colour-filter').value = colour || '';
-  autoButton.hidden = !shown.some(p => choices(p).length > 1);
-  $('#empty').hidden = shown.length > 0;
-  $('#result-info').textContent = `${shown.length} proposed ${shown.length === 1 ? 'product' : 'products'}`;
-  const chip = fabric ? fabrics[fabric] : picked === category ? picked : '';
-  $('#fabric-chip').hidden = !chip;
-  $('#fabric-chip b').textContent = chip;
-}
-// a tab keeps the search and dropdowns; a category link from elsewhere starts afresh
-function setCategory(value, fromTab) {
-  category = value;
-  picked = null;
-  if (!fromTab) { fabric = null; colour = null; $('#search').value = ''; }
-  applyFilters();
-}
-
-/* ---------- filters chosen outside the collection (fabric and category cards) ---------- */
+/* ---------- collection and product popup: see collection.js ---------- */
+const collection = window.FITWERZ.collection({
+  openDialog, addToBag,
+  isSaved: id => saved.includes(id),
+  // the fit finder's answer is preselected in the popup
+  presetSize: p => match && match.id === p.id ? match.size : profile && profile.category === p.category ? profile.size : ''
+});
 const title = $('#collection-title');
 title.tabIndex = -1;
 const toTitle = () => { scrollToId('collection-title'); title.focus({ preventScroll: true }); };
-let flashTimer;
-// outline the matches once the heading has arrived, so it is not over before the shopper sees it
-function flash() {
-  clearTimeout(flashTimer);
-  $$('.flash', grid).forEach(el => el.classList.remove('flash'));
-  const shown = $$('.card:not([hidden]) .card-in', grid), started = Date.now();
-  const wait = () => {
-    const arrived = Math.abs(title.getBoundingClientRect().top - parseFloat(getComputedStyle(title).scrollMarginTop)) < 4;
-    if (!arrived && Date.now() - started < 1500) { flashTimer = setTimeout(wait, 80); return; }
-    shown.forEach(el => el.classList.add('flash'));
-    flashTimer = setTimeout(() => shown.forEach(el => el.classList.remove('flash')), 2200);
-  };
-  wait();
-}
-function showOnly(cat, key) {
-  category = cat;
-  fabric = key;
-  colour = null;
-  picked = cat === 'All' ? null : cat;
-  $('#search').value = '';
-  applyFilters();
-  toTitle();
-  flash();
-}
-
-/* ---------- product popup ---------- */
-const chips = (name, values, checked, extra = () => '') => `<div class="chips">${values.map(v =>
-  `<label class="chip"><input type="radio" name="${name}" value="${v}"${v === checked ? ' checked' : ''}><span>${extra(v)}${v}</span></label>`).join('')}</div>`;
-
-function openProduct(id, size, vest, colour) {
+function addToBag(id, size) {
   const p = byId(id);
-  if (!p) return;
-  const names = Object.keys(p.images);
-  const preset = size || (match && match.id === id ? match.size : profile && profile.category === p.category ? profile.size : '');
-  const isSet = p.id === 'pack';
-  const color = names.includes(colour) ? colour : names[0];
-  names.forEach(c => { new Image().src = img(p, c); }); // so a colour change is instant
-  const d = $('#product-dialog');
-  $('.body', d).innerHTML = `<div class="detail">
-    <div class="detail-image"><img src="${img(p, color)}" alt="${p.name} in ${color}"></div>
-    <form id="product-form" data-id="${p.id}" novalidate>
-      <p class="kicker">${p.category} &middot; concept</p>
-      <h2>${p.name}</h2>
-      <p class="muted">${p.description}</p>
-      <div class="price">${money(p.price)}</div>
-      ${names.length > 1 ? `<fieldset><legend>Colour</legend>${chips('color', names, color, c => `<i class="swatch" style="background:${colors[c]}"></i>`)}</fieldset>`
-        : `<input type="hidden" name="color" value="${color}">`}
-      <fieldset><legend>${isSet ? 'Brief waist size' : 'Size'}</legend>${chips('size', sizes, preset)}</fieldset>
-      ${isSet ? `<fieldset><legend>Vest chest size</legend>${chips('vest', sizes, vest || '')}</fieldset>` : ''}
-      <button type="button" class="text-btn" data-act="size-guide" data-cat="${p.category}">Not sure of your size? Find my fit</button>
-      <p class="form-error" role="alert"></p>
-      <button class="btn primary full">Add to bag &middot; ${money(p.price)}</button>
-      <ul class="features">${p.features.map(f => `<li>${f}</li>`).join('')}<li>Indicative specifications, not verified product claims.</li></ul>
-    </form></div>`;
-  openDialog(d);
-}
-let swaps = 0;
-async function showColour(p, color) {
-  const box = $('#product-dialog .detail-image'), turn = ++swaps;
-  const next = new Image();
-  next.src = img(p, color);
-  next.alt = `${p.name} in ${color}`;
-  try { await next.decode(); } catch {}
-  if (turn !== swaps || !box.isConnected) return; // a newer colour was tapped
-  const old = [...box.children];
-  old.forEach(el => { el.className = 'out'; });
-  next.className = 'swap';
-  box.append(next);
-  setTimeout(() => old.forEach(el => el.remove()), 300);
-}
-function addToBag(form) {
-  const p = byId(form.dataset.id), data = new FormData(form);
-  const size = data.get('size'), vest = data.get('vest'), color = data.get('color');
-  if (!size || (p.id === 'pack' && !vest)) {
-    $('.form-error', form).textContent = p.id === 'pack' ? 'Please choose both sizes.' : 'Please choose a size.';
-    return;
-  }
-  const label = p.id === 'pack' ? `${size} / vest ${vest}` : size;
-  const line = bag.find(x => x.id === p.id && x.size === label && x.color === color);
-  if (line) line.qty++; else bag.push({ id: p.id, size: label, color, qty: 1 });
+  const line = bag.find(x => x.id === id && x.size === size);
+  if (line) line.qty++; else bag.push({ id, size, color: p.color, qty: 1 });
   write('bag', bag);
   updateCounts();
   openBag();
@@ -347,7 +135,7 @@ function renderBag() {
   const sum = bagMath();
   drawDrawer('Your bag', !bag.length ? emptyState('Your bag is empty.') :
     bag.map((x, i) => { if (x.pack) return packRow(x, i); const p = byId(x.id); return `<div class="row-item">
-      <img src="${img(p, x.color)}" alt="">
+      <img src="${img(p)}" alt="">
       <div><h3>${p.name}</h3><p>${esc(x.color)} &middot; ${esc(x.size)}</p>
         <div class="qty"><button data-qty="${i}" data-delta="-1" data-key="m${i}" aria-label="Decrease quantity of ${p.name}">&minus;</button><span>${x.qty}</span><button data-qty="${i}" data-delta="1" data-key="p${i}" aria-label="Increase quantity of ${p.name}">+</button></div>
         <button class="link" data-remove="${i}" data-key="r${i}">Remove</button></div>
@@ -371,7 +159,7 @@ function toggleSaved(id) {
   const had = saved.includes(id);
   saved = had ? saved.filter(x => x !== id) : [...saved, id];
   write('saved', saved);
-  syncHearts();
+  collection.redraw();
   updateCounts();
   if (drawer.open) renderSaved();
   toast(had ? 'Removed from saved' : 'Saved to your essentials');
@@ -452,7 +240,7 @@ function openPrivacy() {
 function clearData() {
   bag = []; saved = []; orders = []; profile = null; match = null;
   write('bag', bag); write('saved', saved); write('orders', orders); write('profile', null); write('match-v2', null);
-  updateCounts(); syncHearts(); setCategory('All');
+  updateCounts(); collection.redraw(); collection.setCategory('All');
   info.close();
   toast('Demo data cleared');
 }
@@ -460,14 +248,14 @@ function clearData() {
 /* ---------- pack builder ---------- */
 const packDialog = $('#pack-dialog'), packForm = $('#pack-form');
 let packDraft = [], packCount = 3; // the draft is kept while the page is open
-const newPiece = i => { const p = singles[i % singles.length]; return { id: p.id, color: Object.keys(p.images)[0], size: '' }; };
+const newPiece = i => { const p = products[i % products.length]; return { id: p.id, color: p.color, size: '' }; };
 function setPackCount(n) {
   packCount = Object.hasOwn(packRates, n) ? n : 3;
   packDraft = Array.from({ length: packCount }, (_, i) => packDraft[i] || newPiece(i));
   packForm.elements.count.value = packCount;
   const option = (value, label, chosen) => `<option value="${value}"${value === chosen ? ' selected' : ''}>${label}</option>`;
   $('#pack-rows').innerHTML = packDraft.map((x, i) => `<div class="pack-row"><b aria-hidden="true">${i + 1}</b>
-    <select data-piece="${i}" aria-label="Product ${i + 1}">${singles.flatMap(p => Object.keys(p.images).map(c => option(`${p.id}|${c}`, `${p.name}, ${c} · ${money(p.price)}`, `${x.id}|${x.color}`))).join('')}</select>
+    <select data-piece="${i}" aria-label="Product ${i + 1}">${products.map(p => option(p.id, `${p.name}, ${p.color} · ${money(p.price)}`, x.id)).join('')}</select>
     <select data-fit="${i}" aria-label="Size for item ${i + 1}">${option('', 'Size', x.size)}${sizes.map(s => option(s, s, x.size)).join('')}</select><small></small></div>`).join('');
   drawPackPrice();
 }
@@ -481,7 +269,7 @@ function drawPackPrice() {
 }
 function changePack(el) {
   if (el.name === 'count') return setPackCount(+el.value);
-  if (el.dataset.piece) { const [id, color] = el.value.split('|'); Object.assign(packDraft[el.dataset.piece], { id, color }); }
+  if (el.dataset.piece) Object.assign(packDraft[el.dataset.piece], { id: el.value, color: byId(el.value).color });
   if (el.dataset.fit) packDraft[el.dataset.fit].size = el.value;
   drawPackPrice();
 }
@@ -527,19 +315,14 @@ function computeSize(a) {
   const inches = a.unit === 'cm' ? a.measure / 2.54 : a.measure;
   return recommendedSize(a.category === 'Vests' ? 'chest' : 'waist', inches);
 }
-function recommend(a) {
-  if (a.category === 'Packs') return byId(a.routine === 'Gift' ? 'pack' : 'trio');
-  if (a.category === 'Vests') return byId('vest');
-  if (a.category === 'Briefs') return byId('brief');
-  return byId(a.fabric === fabrics.micromodal ? 'modal' : 'trunk');
-}
+const recommend = a => inCategory(a.category).find(p => fabricName(p) === a.fabric) || inCategory(a.category)[0];
 const options = (name, rows) => `<div class="choice-grid">${rows.map(([v, sub]) =>
   `<label class="chip"><input type="radio" name="${name}" value="${v}"${fit[name] === v ? ' checked' : ''}><span>${v}<small>${sub}</small></span></label>`).join('')}</div>`;
 
 function openForm(cat, note = '', messages = []) {
   stopChat();
   const base = profile || { category: 'Trunks', measure: 32, unit: 'in', fabric: fabrics.polyamide, routine: 'Everyday' };
-  fit = { ...base, category: ['Trunks', 'Briefs', 'Vests', 'Packs'].includes(cat) ? cat : base.category, step: 0, note };
+  fit = { ...base, category: [cat, base.category, 'Trunks'].find(c => inCategory(c).length), step: 0, note };
   if (!fit.fabric) fit.fabric = fabrics.polyamide; // profiles saved before the fabric question
   // carry over a measurement already typed in the chat
   const typed = messages.filter(m => m.role === 'user').map(m => m.content).join(' ').match(/(\d{2,3}(?:\.\d+)?)\s*(cm)?/i);
@@ -552,13 +335,14 @@ function renderFit() {
   const bar = `${fit.note && !fit.step ? `<p class="notice ai-note" role="status">${fit.note}</p>` : ''}<p class="kicker">Fit finder</p><div class="steps" role="img" aria-label="Step ${fit.step + 1} of 4">${[0, 1, 2, 3].map(i => `<i class="${i <= fit.step ? 'done' : ''}"></i>`).join('')}</div>`;
   const nav = next => `<p class="form-error" role="alert"></p><div class="step-actions">${fit.step ? '<button type="button" class="btn outline" data-act="fit-back">Back</button>' : '<span></span>'}<button class="btn primary">${next}</button></div>`;
   let html;
-  if (fit.step === 0) html = `<h2>What are you looking for?</h2>${options('category', [['Trunks', 'Short leg coverage'], ['Briefs', 'Classic coverage'], ['Vests', 'Under-shirt layer'], ['Packs', 'Multi-piece sets']])}${nav('Continue')}`;
+  if (fit.step === 0) html = `<h2>What are you looking for?</h2>${options('category', [['Trunks', 'Short leg coverage'], ['Briefs', 'Classic coverage'], ['Vests', 'Under-shirt layer']])}${nav('Continue')}`;
   if (fit.step === 1) html = `<h2>Your ${chest ? 'chest' : 'waist'} measurement?</h2>
     <p class="muted">Run a soft tape around your ${chest ? 'fullest chest' : 'natural waist'}, without pulling tight.</p>
     <div class="field"><label>Measurement<input name="measure" type="number" inputmode="decimal" step="0.1" value="${fit.measure}"></label>
     <label>Unit<select name="unit"><option value="in"${fit.unit === 'in' ? ' selected' : ''}>Inches</option><option value="cm"${fit.unit === 'cm' ? ' selected' : ''}>Centimetres</option></select></label></div>
     <div class="notice">Proposed range: ${low} to ${high} in (${Math.ceil(low * 2.54)} to ${Math.floor(high * 2.54)} cm). Final supplier chart pending.</div>${nav('Continue')}`;
-  if (fit.step === 2) html = `<h2>Almost there</h2>${fit.category !== 'Trunks' ? '' : `<fieldset><legend>Fabric</legend>${options('fabric', [[fabrics.polyamide, 'Signature trunk'], [fabrics.micromodal, 'Airsoft trunk']])}</fieldset>`}
+  if (fit.step === 2 && !inCategory(fit.category).some(p => fabricName(p) === fit.fabric)) fit.fabric = fabricName(inCategory(fit.category)[0]);
+  if (fit.step === 2) html = `<h2>Almost there</h2><fieldset><legend>Fabric</legend>${options('fabric', inCategory(fit.category).map(p => [fabricName(p), p.name]))}</fieldset>
     <fieldset><legend>Routine</legend>${options('routine', [['Everyday', 'Work and home'], ['Active', 'Walking and moving'], ['Gift', 'For someone else']])}</fieldset>${nav('Reveal my match')}`;
   if (fit.step === 3) {
     const size = computeSize(fit), p = recommend(fit);
@@ -566,8 +350,8 @@ function renderFit() {
     write('profile', profile);
     saveMatch(p.id, size);
     html = `<h2>Your match</h2><div class="result">${size ? `<span class="muted">Suggested ${chest ? 'chest' : 'waist'} size</span><div class="big-size">${size}</div>` : '<h3>Outside the proposed size range</h3>'}
-      <p>Based on ${fit.measure} ${fit.unit}, ${fit.category === 'Trunks' ? `${fit.fabric}, ` : ''}${fit.routine.toLowerCase()} routine.</p></div>
-      <div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${p.material}</p></div><b>${money(p.price)}</b></div>
+      <p>Based on ${fit.measure} ${fit.unit}, ${fit.fabric}, ${fit.routine.toLowerCase()} routine.</p></div>
+      <div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${fabricName(p)} &middot; ${p.color}</p></div><b>${money(p.price)}</b></div>
       <div class="notice">Indicative sizing only. Check the final size chart before buying.</div>
       <div class="step-actions"><button type="button" class="btn outline" data-act="fit-restart">Start again</button><button type="button" class="btn primary" data-product="${p.id}" data-size="${size || ''}">View my match</button></div>`;
   }
@@ -598,7 +382,7 @@ fitDialog.addEventListener('close', () => { if (!fitDialog.open) stopChat(); });
 function openFit(cat) {
   openDialog(fitDialog);
   if (!navigator.onLine) return openForm(cat, NO_AI);
-  startChat(['Trunks', 'Briefs', 'Vests', 'Packs'].includes(cat) ? cat : '');
+  startChat(inCategory(cat).length ? cat : '');
 }
 function startChat(cat) {
   stopChat();
@@ -612,7 +396,7 @@ function startChat(cat) {
     <div class="ai-foot"><button type="button" class="text-btn" data-act="fit-form">Use the quick form</button><button type="button" class="text-btn" data-act="fit-again">Start again</button></div>
   </div>`;
   say('bot', cat ? `Hi. Let's size your ${cat.toLowerCase()}. What is your ${cat === 'Vests' ? 'chest' : 'waist'} measurement, in inches or cm?` : 'Hi. What are you shopping for?');
-  quickReplies(cat ? [] : ['Trunks', 'Briefs', 'A vest', 'A pack']);
+  quickReplies(cat ? [] : ['Trunks', 'Briefs', 'A vest']);
   const h = $('h2', fitDialog); h.tabIndex = -1; h.focus();
 }
 function say(who, text) {
@@ -640,9 +424,9 @@ function showMatch(r) {
   el.className = 'ai-match';
   el.innerHTML = `<div class="row-item"><img src="${img(p)}" alt=""><div><h3>${p.name}</h3><p>${money(p.price)}</p></div><b class="ai-size">${r.size}</b></div>
     <p class="ai-reason"></p>
-    <button type="button" class="btn primary full" data-product="${p.id}" data-size="${r.size}" data-vest="${esc(r.vest_size || '')}">Show me this product</button>
+    <button type="button" class="btn primary full" data-product="${p.id}" data-size="${r.size}">Show me this product</button>
     <p class="fine">Indicative sizing only. The final size chart is pending.</p>`;
-  $('.ai-reason', el).textContent = (r.between_sizes ? 'You are between two sizes. ' : '') + (p.id === 'pack' ? `Brief ${r.size}, vest ${r.vest_size}. ` : '') + (r.reason || '');
+  $('.ai-reason', el).textContent = (r.between_sizes ? 'You are between two sizes. ' : '') + (r.reason || '');
   mentionWhatsApp(el, r.reason || '');
   $('#ai-log').append(el);
   el.scrollIntoView({ block: 'nearest' });
@@ -701,12 +485,13 @@ function bubble(text, who, actions = []) {
 }
 function answer(q) {
   const t = q.toLowerCase();
-  const view = id => ['View ' + byId(id).name, () => openProduct(id)];
+  const view = p => ['View ' + p.name, () => collection.quickView(p.id)];
+  const first = c => inCategory(c)[0];
   const fitAction = ['Open fit finder', () => openFit()];
-  const browse = (c = 'All') => [c === 'All' ? 'Browse the collection' : 'Browse ' + c, () => { closeAll(); setCategory(c); scrollToId('collection'); }];
-  const price = id => money(byId(id).price);
+  const browse = (c = 'All') => [c === 'All' ? 'Browse the collection' : 'Browse ' + c, () => { closeAll(); collection.setCategory(c); scrollToId('collection'); }];
+  const from = c => money(Math.min(...inCategory(c).map(p => p.price)));
   if (/[ഀ-ൿ]/.test(t)) {
-    if (/വില|രൂപ/.test(t)) return [`ഇവ നിർദ്ദേശിച്ച വിലകളാണ്: ട്രങ്ക് ${price('trunk')}, ബ്രീഫ് ${price('brief')}, വെസ്റ്റ് ${price('vest')}. ഇത് ഡെമോ സ്റ്റോർ ആണ്.`, [browse()]];
+    if (/വില|രൂപ/.test(t)) return [`ഇവ നിർദ്ദേശിച്ച വിലകളാണ്: ട്രങ്ക് ${from('Trunks')}, ബ്രീഫ് ${from('Briefs')}, വെസ്റ്റ് ${from('Vests')}. ഇത് ഡെമോ സ്റ്റോർ ആണ്.`, [browse()]];
     return ['നമസ്കാരം! സ്വാഗതം. ട്രങ്ക്, ബ്രീഫ്, വെസ്റ്റ് എന്നിവ തിരഞ്ഞെടുക്കാനും ശരിയായ സൈസ് കണ്ടെത്താനും സഹായിക്കാം. ഈ വെബ്സൈറ്റ് ഇപ്പോൾ ഡെമോ ആണ്.', [fitAction, browse()]];
   }
   const measured = t.match(/(\d+(?:\.\d+)?)\s*(inches|inch|in\b|cm\b)/);
@@ -721,21 +506,21 @@ function answer(q) {
     const m = t.match(/(?:₹|under|below|budget(?: of)?)\s*₹?\s*(\d+)/);
     const max = m ? +m[1] : Infinity;
     const found = products.filter(p => p.price <= max).sort((a, b) => a.price - b.price);
-    return found.length ? [`Sample prices until launch:\n${found.map(p => `${p.name}: ${money(p.price)}`).join('\n')}`, found.slice(0, 3).map(p => view(p.id))]
+    return found.length ? [`Sample prices until launch:\n${found.map(p => `${p.name}: ${money(p.price)}`).join('\n')}`, found.slice(0, 3).map(view)]
       : [`Nothing in the proposed range is within ${money(max)}.`, [browse()]];
   }
   if (/bamboo|polyamide|modal|cotton|stretch|elastane|fabric|material|compare/.test(t)) {
-    const made = key => products.filter(p => p.fabric.includes(key));
+    const made = key => products.filter(p => p.fabric === key);
     const asked = Object.keys(fabrics).filter(key => t.includes(key === 'micromodal' ? 'modal' : key));
     const keys = asked.length ? asked : Object.keys(fabrics);
     return [`${keys.map(key => `${fabrics[key]}: ${made(key).map(p => p.name).join(', ')}.`).join('\n')}\nThese are proposed fabrics. We do not have full descriptions yet, so we cannot say which is best. Please check with the team on WhatsApp.`,
-      keys.map(key => view(made(key)[0].id))];
+      keys.map(key => view(made(key)[0]))];
   }
-  if (/kerala|summer|hot|humid|sweat|gym|active|workout/.test(t)) return ['The vest and the signature trunk are the proposed everyday options. We do not have fabric details on warm weather yet.', [view('vest'), view('trunk')]];
-  if (/gift|pack|bundle|\bset\b/.test(t)) return [`The Essentials Set has a vest, brief and kerchief (${price('pack')}). The Trunks Trio is a three-pack (${price('trio')}).`, [view('pack'), view('trio')]];
-  if (/brief/.test(t)) return [byId('brief').description, [view('brief'), browse('Briefs')]];
-  if (/vest|banian/.test(t)) return [byId('vest').description, [view('vest'), browse('Vests')]];
-  if (/trunk|boxer|underwear|recommend/.test(t)) return [byId('trunk').description, [view('trunk'), browse('Trunks'), fitAction]];
+  if (/kerala|summer|hot|humid|sweat|gym|active|workout/.test(t)) return ['The vests and trunks are the proposed everyday options. We do not have fabric details on warm weather yet.', [view(first('Vests')), view(first('Trunks'))]];
+  if (/gift|pack|bundle|\bset\b/.test(t)) return ['Build your own pack of 2, 3 or 4 pieces, with a proposed saving of 10, 15 or 20%.', [['Build a pack', () => openPack(3)]]];
+  if (/brief/.test(t)) return [first('Briefs').description, [view(first('Briefs')), browse('Briefs')]];
+  if (/vest|banian/.test(t)) return [first('Vests').description, [view(first('Vests')), browse('Vests')]];
+  if (/trunk|boxer|underwear|recommend/.test(t)) return [first('Trunks').description, [view(first('Trunks')), browse('Trunks'), fitAction]];
   if (/thank/.test(t)) return [`You’re welcome. ${tagline}`];
   if (/\b(hi|hello|hey)\b/.test(t)) return ['Hello. Looking for trunks, briefs, vests, fabric advice or a size?', [fitAction, browse()]];
   return ['I can help with product types, fabrics, sample prices, sizing and demo orders. Try “waist 32 inches”, “which fabric” or “under ₹500”.', [fitAction, browse()]];
@@ -774,7 +559,7 @@ const actions = {
   privacy: openPrivacy,
   clear: clearData,
   shop: () => { closeAll(); scrollToId('collection'); },
-  'clear-filters': () => { setCategory('All'); toTitle(); }
+  'clear-filters': () => { collection.setCategory('All'); toTitle(); }
 };
 document.addEventListener('click', e => {
   if (!e.target.closest('.header')) closeMenu();
@@ -782,14 +567,13 @@ document.addEventListener('click', e => {
   if (!el) return;
   const d = el.dataset;
   if ('close' in d) el.closest('dialog').close();
-  else if (d.category) { setCategory(d.category, el.matches('.tab')); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
-  else if (d.product) openProduct(d.product, d.size, d.vest, d.color);
+  else if (d.category) { collection.setCategory(d.category, el.matches('.tab')); if (!el.matches('.tab')) { closeMenu(); if (el.tagName === 'BUTTON') scrollToId('collection'); } }
+  else if (d.product) collection.quickView(d.product, d.size, !!el.closest('#quickColors'));
   else if (d.say) sendFit(d.say);
   else if (d.save) toggleSaved(d.save);
-  else if (d.swatch) { hold(); showCardColour(d.id, d.swatch); }
-  else if (d.fabric) showOnly('All', d.fabric);
+  else if (d.fabric) { collection.showFabric(d.fabric); toTitle(); }
   else if (d.pack) openPack(+d.pack);
-  else if (d.shop) showOnly(d.shop, null);
+  else if (d.shop) { collection.setCategory(d.shop); toTitle(); }
   else if (d.qty) { const i = +d.qty; bag[i].qty += +d.delta; if (bag[i].qty < 1) bag.splice(i, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.remove) { bag.splice(+d.remove, 1); write('bag', bag); updateCounts(); renderBag(); }
   else if (d.chat) send(d.chat);
@@ -800,7 +584,6 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classL
 document.addEventListener('submit', e => {
   e.preventDefault();
   const form = e.target;
-  if (form.id === 'product-form') addToBag(form);
   if (form.id === 'checkout-form') placeOrder(form);
   if (form.id === 'track-form') checkTrack();
   if (form.id === 'fit-form') nextFit(form);
@@ -810,22 +593,10 @@ document.addEventListener('submit', e => {
   if (form.id === 'chat-form') { send($('#chat-input').value); $('#chat-input').value = ''; }
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'sort') applyFilters();
-  if (e.target.id === 'fabric-filter') { fabric = e.target.value || null; applyFilters(); }
-  if (e.target.id === 'colour-filter') { colour = e.target.value || null; applyFilters(); }
   if (e.target.id === 'size-type') updateSizeLabel();
   const form = e.target.form;
   if (form && form.id === 'pack-form') changePack(e.target);
-  if (form && form.id === 'product-form') {
-    $('.form-error', form).textContent = '';
-    if (e.target.name === 'color') showColour(byId(form.dataset.id), e.target.value);
-  }
 });
-$('#search').addEventListener('input', applyFilters);
-const addOption = (select, value, text) => $(select).add(new Option(text, value));
-Object.entries(fabrics).forEach(([key, name]) => addOption('#fabric-filter', key, name));
-Object.keys(colors).filter(c => singles.some(p => p.images[c])).forEach(c => addOption('#colour-filter', c, c));
-
 /* tagline: written once in data.js */
 $$('[data-tagline]').forEach(el => { el.textContent = tagline; });
 document.title = `FITWERZ | ${tagline}`;
@@ -849,7 +620,6 @@ floats.append(waButton);
 document.body.append(floats);
 
 if (profile) profile.size = computeSize(profile); // the saved measurement, read against the current chart
-syncHearts();
 updateCounts();
-applyFilters();
+collection.setCategory('All');
 })();

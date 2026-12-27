@@ -11,8 +11,8 @@
 @media(max-width:760px){:root{--logo-header:154px;--logo-footer:200px}}
 @media(max-width:380px){:root{--logo-header:130px}}
 /* Text sizes: change them here. Phone values are in the second rule. */
-:root{--fs-h2:clamp(1.7rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.6rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-name:.95rem;--fs-price:.98rem;--fs-btn:.85rem;--fs-tab:.8rem}
-@media(max-width:760px){:root{--fs-name:.8rem;--fs-price:.86rem;--fs-btn:.82rem;--fs-tab:.76rem}}
+:root{--fs-h2:clamp(1.7rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.6rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-name:.95rem;--fs-btn:.85rem}
+@media(max-width:760px){:root{--fs-name:.8rem;--fs-btn:.82rem}}
 /* Colours: change the palette here. index.html repeats --bg and --navy for the first paint (inline style and theme colour). */
 :root,::backdrop{--bg:#f7f7f5;--white:#ffffff;--soft:#e8ecf2;--navy:#12223d;--navy-hover:#1d3560;--ink:#151b26;--grey:#68717d;--muted:var(--grey);--line:#dfe4eb;--whatsapp:#25d366;--error:#b3261e;--beige:#f2f0ee}
 :root{--head:72px;--pad:max(clamp(18px,5.3vw,90px),env(safe-area-inset-left),env(safe-area-inset-right))}
@@ -106,62 +106,7 @@ p{margin:0 0 14px}
 #collection .section-top{flex-wrap:nowrap;gap:28px;margin-bottom:25px}
 #collection .section-top h2{flex:none}
 #collection .section-top p{max-width:450px;margin:0;font-size:14px;color:var(--muted)}
-.toolrow{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:20px}
-.tabs{display:flex;gap:5px;flex-wrap:wrap}
-.tab{border:1px solid var(--line);background:var(--white);padding:10px 20px;font-size:var(--fs-tab);font-weight:600}
-.tab:hover{border-color:var(--navy-hover);color:var(--navy-hover)}
-.tab[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--white)}
-.filters{display:flex;flex-wrap:wrap;gap:8px}
-.filters input,.filters select{height:42px;min-width:0;border:1px solid var(--line);border-radius:0;background:var(--white);padding:0 12px;font-size:.82rem}
-.filters input{width:190px}
-.filters select{max-width:175px}
-#collection-title{scroll-margin-top:calc(var(--head) + 46px)}
-.filter-chip{display:inline-flex;align-items:center;gap:12px;margin-bottom:14px;padding:5px 6px 5px 15px;border:1px solid var(--navy);border-radius:30px;background:var(--soft);font-size:var(--fs-tab)}
-.filter-chip button{padding:5px 12px;border-radius:20px;background:var(--white);color:var(--navy);font-weight:700}
-.filter-chip button:hover{background:var(--navy-hover);color:var(--white)}
-.catalog-status{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;min-height:33px;margin-bottom:15px}
-.result-info{font-size:12px;color:var(--muted);margin:0}
-.auto-colour{display:inline-flex;align-items:center;gap:6px;min-height:33px;padding:5px 9px;border:1px solid var(--line);background:var(--white);color:var(--navy);font-size:11px;font-weight:700}
-.auto-colour:hover{background:var(--soft)}
-.auto-colour svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}
-.card{min-width:0;display:flex}
-.card-in{flex:1;min-width:0;display:flex;flex-direction:column;outline:3px solid transparent;outline-offset:2px;transition:outline-color .4s}
-.card-in.flash{outline-color:var(--navy-hover)}
-.card-media{position:relative;overflow:hidden;aspect-ratio:1;background:var(--beige)}
-.card-view{display:block;width:100%;height:100%}
-/* the panel clips anything outside it, so the focus ring is drawn inside */
-.card-view:focus-visible{outline-offset:-3px}
-.card-photo{width:100%;height:100%;object-fit:contain;transition:transform .4s}
-.card-media:hover .card-photo{transform:scale(1.025)}
-.card-photo.fade{animation:colour-fade .42s ease-out}
-@keyframes colour-fade{from{opacity:.55}}
-/* model photo over the product photo: with a mouse, or with keyboard focus */
-.card-model{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#e3ddda;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .23s ease,visibility 0s linear .23s}
-.card-view:focus-visible .card-model{opacity:1;visibility:visible;transition-delay:0s}
-@media(any-hover:hover) and (any-pointer:fine){.card-view:hover .card-model{opacity:1;visibility:visible;transition-delay:0s}}
-.heart{position:absolute;z-index:1;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--white);display:grid;place-items:center}
-.heart svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7}
-.heart[aria-pressed=true]{color:var(--navy)}
-.heart[aria-pressed=true] svg{fill:currentColor}
-.card h3{font-size:var(--fs-name);line-height:1.45;letter-spacing:-.02em;margin:15px 0 0}
-.card h3 button{text-align:left;font-weight:700}
-.card-meta{font-size:.78rem;color:var(--muted);margin:2px 0 0}
-.card-row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:auto;padding-top:11px;min-height:35px}
-.price{font-size:var(--fs-price);font-weight:800}
-.card-colours{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
-.card-swatch{display:grid;place-items:center;width:24px;height:24px;padding:3px;border:1px solid transparent;border-radius:50%}
-.card-swatch:hover{background:var(--soft)}
-.card-swatch[aria-pressed=true]{border-color:var(--navy)}
-.card-swatch i,.card-colour i{width:14px;height:14px;border-radius:50%;border:1px solid color-mix(in srgb,var(--navy) 35%,transparent)}
-.card-colour-name,.card-colour{font-size:11px;color:var(--muted);white-space:nowrap}
-.card-colour{display:inline-flex;align-items:center;gap:6px;min-height:24px}
-.quick{width:100%;min-height:41px;text-wrap:balance;margin-top:14px;padding:6px 4px;border:1px solid color-mix(in srgb,var(--navy) 28%,transparent);color:var(--navy);font-size:12px;line-height:1.35;font-weight:700;letter-spacing:.055em;text-transform:uppercase}
-.quick:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
-.swatch{width:15px;height:15px;border-radius:50%;border:1px solid color-mix(in srgb,var(--navy) 35%,transparent);flex:none}
 select{border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--white);font-size:.86rem;max-width:100%}
-.no-match .text-btn{text-decoration:underline;text-underline-offset:4px}
-.no-match{padding:44px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line)}
 .empty{text-align:center;padding:40px 10px;color:var(--muted)}
 
 .fine{font-size:.75rem;color:var(--muted);margin:14px 0 0}
@@ -250,23 +195,12 @@ dialog[open]{animation:pop .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes pop{from{opacity:0;translate:0 18px}}
 .modal{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 24px);border-radius:16px;overflow:auto}
 #fit-dialog,#fit-dialog>.close{background:var(--bg)}
-.modal.wide{width:min(940px,calc(100% - 24px))}
 .modal .body{padding:32px}
 .modal h2,.drawer h2{font-size:var(--fs-h2-popup);margin-bottom:14px}
 .close{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;background:var(--white);font-size:27px;line-height:1;z-index:3}
 .close:hover{background:var(--soft)}
 /* the popup scrolls as a whole, so its close button has to stick */
 .modal>.close{position:sticky;float:right;top:10px;margin:10px 10px -50px 0;box-shadow:0 2px 10px color-mix(in srgb,var(--navy) 15%,transparent)}
-.detail{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
-.detail-image{background:var(--beige);border-radius:12px;overflow:hidden;aspect-ratio:6/5;position:sticky;top:0}
-.detail-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.detail-image .swap{animation:fade .3s ease both}
-.detail-image .out{animation:fade-out .3s ease both}
-@keyframes fade{from{opacity:0}}
-@keyframes fade-out{to{opacity:0}}
-/* the popup's h2 is a product name, so it keeps the product type */
-.detail h2{font-family:var(--font-body);font-weight:800;letter-spacing:-.045em;line-height:1.1;color:inherit}
-.detail .price{font-size:1.25rem;margin:8px 0 4px}
 fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
 legend{font-size:.8rem;font-weight:700;padding:0;margin-bottom:9px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -278,7 +212,6 @@ legend{font-size:.8rem;font-weight:700;padding:0;margin-bottom:9px}
 .chip input:focus-visible+span{outline:3px solid var(--navy);outline-offset:3px}
 .form-error{color:var(--error);font-size:.82rem;font-weight:600;margin:12px 0 0;min-height:1.2em}
 .full{width:100%;margin-top:8px}
-.features{padding-left:19px;color:var(--muted);font-size:.8rem;margin:16px 0 0}
 .steps{display:flex;gap:6px;margin:0 40px 22px 0}
 .steps i{height:5px;flex:1;background:var(--line);transform:skewX(-20deg)}
 .steps i.done{background:var(--navy)}
@@ -408,16 +341,6 @@ html:has(dialog[open]) .floats{visibility:hidden}
   .values{gap:18px 10px}.values div{column-gap:10px}.values strong{font-size:.8rem}.values small{font-size:.68rem}
   #collection .section-top{display:block;margin-bottom:18px}
   #collection .section-top p{margin-top:8px}
-  .toolrow{display:block}
-  .tabs{margin-bottom:11px}
-  .tab{padding:9px 12px}
-  .filters input{flex:1 1 100%;width:auto;font-size:16px}
-  .filters select{flex:1 1 30%;max-width:none;padding:0 6px;font-size:.75rem}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 12px}
-  .card-meta{font-size:11px}
-  .quick{font-size:11px;letter-spacing:.03em}
-  .swatch{width:13px;height:13px}
-  .heart{width:33px;height:33px;right:7px;top:7px}.heart svg{width:16px;height:16px}
   .fit-band{flex-direction:column;align-items:flex-start}
   .floats{right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));gap:14px}
   .ask-float{height:40px;padding:0 13px;font-size:.74rem;gap:5px}
@@ -436,11 +359,7 @@ html:has(dialog[open]) .floats{visibility:hidden}
   footer{--float-room:134px}
   .footer-grid>div:last-child{padding-right:0}
   .modal .body{padding:26px 18px 22px}
-  .detail{grid-template-columns:1fr;gap:16px}
-  .detail-image{position:relative;aspect-ratio:3/2}
 }
-/* phones: swatches only, so the row fits */
-@media(max-width:520px){.card-colour-name{display:none}.card-colours{gap:0}}
 @media(max-width:380px){.icon-btn{width:37px}}
 
 @media(prefers-reduced-motion:reduce){
