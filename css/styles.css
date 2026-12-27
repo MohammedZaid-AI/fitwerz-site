@@ -11,8 +11,8 @@
 @media(max-width:760px){:root{--logo-header:154px;--logo-footer:200px}}
 @media(max-width:380px){:root{--logo-header:130px}}
 /* Text sizes: change them here. Phone values are in the second rule. */
-:root{--fs-h2:clamp(1.7rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.6rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-name:.95rem;--fs-btn:.85rem}
-@media(max-width:760px){:root{--fs-name:.8rem;--fs-btn:.82rem}}
+:root{--fs-h2:clamp(1.7rem,3.2vw,2.72rem);--fs-h2-faq:clamp(1.6rem,2.4vw,2.08rem);--fs-h2-popup:1.38rem;--fs-body:clamp(.9rem,.2vw + .85rem,1rem);--fs-btn:.85rem}
+@media(max-width:760px){:root{--fs-btn:.82rem}}
 /* Colours: change the palette here. index.html repeats --bg and --navy for the first paint (inline style and theme colour). */
 :root,::backdrop{--bg:#f7f7f5;--white:#ffffff;--soft:#e8ecf2;--navy:#12223d;--navy-hover:#1d3560;--ink:#151b26;--grey:#68717d;--muted:var(--grey);--line:#dfe4eb;--whatsapp:#25d366;--error:#b3261e;--beige:#f2f0ee}
 :root{--head:72px;--pad:max(clamp(18px,5.3vw,90px),env(safe-area-inset-left),env(safe-area-inset-right))}
@@ -81,15 +81,18 @@ p{margin:0 0 14px}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* shop by category: three across at every width */
+/* the client's compact cards. --photo-bg is the photos' own backdrop, so no box shows around them */
+#categories{--photo-bg:#e4ddd7;width:min(100% - 72px,1380px);max-width:none;padding:58px 0;font-family:var(--font-heading)}
+#categories .section-top{flex-wrap:nowrap;gap:28px;margin-bottom:25px}
+#categories h2{font-size:clamp(27px,3.2vw,43px)}
+#categories .section-top p{max-width:450px;font-size:14px}
 .cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.cat-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--white);text-align:left}
-.cat-photo{display:block;aspect-ratio:1;overflow:hidden;background:var(--beige)}
-.cat-photo img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
-.cat-caption{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:14px 18px;border-top:1px solid var(--line);font-weight:700;font-size:var(--fs-name);transition:background-color .2s,color .2s}
-.cat-caption span{color:var(--navy);font-size:1.15em;transition:color .2s}
+.cat-card{display:flex;flex-direction:column;overflow:hidden;background:var(--photo-bg);text-align:left}
+.cat-photo{display:block;width:100%;aspect-ratio:1;max-height:330px;overflow:hidden}
+.cat-photo img{width:100%;height:100%;max-width:330px;margin:auto;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);transition:transform .5s ease}
+.cat-caption{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:16px 20px;border-top:1px solid #e3e2e1;background:#f7f7f7;font-size:20px;line-height:1.5;font-weight:600}
+.cat-caption span{color:var(--navy);font-size:18px}
 .cat-card:hover img,.cat-card:focus-visible img{transform:scale(1.035)}
-.cat-card:hover .cat-caption,.cat-card:focus-visible .cat-caption,.cat-card:hover .cat-caption span,.cat-card:focus-visible .cat-caption span{color:var(--white)}
-.cat-card:hover .cat-caption,.cat-card:focus-visible .cat-caption{background:var(--navy)}
 
 .values{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding:28px var(--pad);border-block:1px solid var(--line)}
 .values div{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}
@@ -350,9 +353,14 @@ html:has(dialog[open]) .floats{visibility:hidden}
   /* both hero buttons fit on one row */
   .hero-actions{gap:8px}.hero-actions .btn{flex:1;padding-inline:10px}
   .hero-toggle{width:40px;height:40px;right:8px;top:8px}
+  #categories{width:calc(100% - 30px);padding:35px 0}
+  #categories .section-top{display:block;margin-bottom:18px}
+  #categories .section-top p{margin-top:8px}
   .cat-grid{gap:8px}
-  .cat-card{border-radius:10px}
-  .cat-caption{padding:10px 8px;font-size:.74rem}
+  .cat-photo{max-height:none}
+  .cat-photo img{max-width:none}
+  .cat-caption{padding:12px 9px;font-size:14px}
+  .cat-caption span{font-size:13px}
   .faq{grid-template-columns:1fr}
   .care-grid{grid-template-columns:minmax(0,1fr);gap:12px}
   .footer-grid>div:first-child,.footer-grid>div:last-child{grid-column:1/-1}
@@ -361,6 +369,9 @@ html:has(dialog[open]) .floats{visibility:hidden}
   .modal .body{padding:26px 18px 22px}
 }
 @media(max-width:380px){.icon-btn{width:37px}}
+
+@media(min-width:761px) and (max-width:1080px){#categories{width:calc(100% - 48px)}}
+@media(max-width:380px){.cat-caption{padding:10px 6px;font-size:12px}}
 
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
