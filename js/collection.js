@@ -152,30 +152,137 @@ similarPrev.addEventListener('click', () => similarStep(-1));
 similarNext.addEventListener('click', () => similarStep(1));
 
 /* ---------- Try Fit viewer ---------- */
-let fwAngle = 0, fwSpinTimer = null, fwZoomLocked = false, fwHovered = false, fwDrag = null, fwHoverSuppressed = false, fwPanX = 50, fwPanY = 50;
+let fwDeg = 0, fwSpoken = 0, fwShownSet = null, fwTurnFrame = null, fwSpinTimer = null, fwZoomLocked = false, fwHovered = false, fwDrag = null, fwHoverSuppressed = false, fwPanX = 50, fwPanY = 50;
 const fwAngleNames = ['Front', 'Right', 'Back', 'Left'];
 const fwAngleDegrees = [0, 90, 180, 270];
-const fwWarmCache = new Set();
+// per product: its angle photos, and its real 360 frames if assets/img/model360/<id>/ has them
+const fwPhotoSets = new Map(), fwFrameSets = new Map();
 const fwStage = $('fwModelStage');
+// the front photo arrives after the first draw: draw again
+$('quickModelImage').addEventListener('load', () => fwRender());
 function fwClamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
 function fwAngleSource(id, index) {
   const view = fwAngleNames[index].toLowerCase();
   return product(id).angles.includes(view) ? `assets/img/model/${id}-${view}.webp` : undefined;
 }
 function fwAvailableAngles(id) { return [0, 1, 2, 3].filter(i => fwAngleSource(id, i)); }
-function fwNextAngle(steps) { const angles = fwAvailableAngles(current.id), pos = angles.indexOf(fwAngle); return angles[(pos + steps % angles.length + angles.length) % angles.length]; }
+// the next of these angles (degrees, ascending) in that direction, looping
+function fwNextStop(stops, direction) {
+  const found = direction > 0 ? stops.find(d => d > fwDeg + .5) : stops.findLast(d => d < fwDeg - .5);
+  return found ?? stops.at(direction > 0 ? 0 : -1);
+}
+// arrow keys. Where only whole pictures show, step from the one on screen, so a press always changes it
+function fwStepKey(direction) {
+  const set = fwSet(current.id), stops = set.list.map(l => l.deg);
+  if (set.frames || calm()) fwDeg = stops.reduce((a, b) => fwGap(b, fwDeg) < fwGap(a, fwDeg) ? b : a);
+  fwDeg = fwNextStop(stops, direction);
+  fwRender();
+}
+const fwNamedStops = id => fwAvailableAngles(id).map(i => fwAngleDegrees[i]);
+const fwGap = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 function fwUpdateAngleControls(id) {
-  const angles = fwAvailableAngles(id); $('fwViewAngleCount').textContent = `3D VIEW · ${angles.length} ANGLES`;
+  const angles = fwAvailableAngles(id);
   all('[data-fw-angle]').forEach(b => { b.hidden = !angles.includes(Number(b.dataset.fwAngle)); b.parentElement.style.setProperty('--fw-angle-count', angles.length); });
 }
-function fwWarm(id) {
-  if (fwWarmCache.has(id)) return;
-  fwWarmCache.add(id);
-  for (const i of fwAvailableAngles(id).slice(1)) new Image().src = fwAngleSource(id, i);
+// only the open product's photos are ever fetched. Front is the viewer's own <img>, the rest are stacked on it
+function fwPhotos(id) {
+  const front = $('quickModelImage');
+  setPicture(front, id, fwAngleSource(id, 0));
+  if (!fwPhotoSets.has(id)) fwPhotoSets.set(id, { frames: false, list: fwAvailableAngles(id).map(i => {
+    let img = front;
+    if (i) {
+      img = Object.assign(new Image(), { className: 'fw-layer', alt: '', draggable: false, src: fwAngleSource(id, i) });
+      img.decode().then(() => fwRender(), () => {});
+    }
+    return { deg: fwAngleDegrees[i], img };
+  }) });
+  return fwPhotoSets.get(id);
+}
+// fwPhotos runs either way: it keeps the viewer's own <img> on the open product
+const fwSet = id => { const photos = fwPhotos(id); return fwFrameSets.get(id) || photos; };
+const fwReady = set => set.list.every(l => l.img.complete && l.img.naturalWidth);
+// a real 360 set is frame-01.webp, frame-02.webp ... with no gaps, 12 or more. Looked for when the visitor first turns the model
+async function fwLoadFrames(id) {
+  if (fwFrameSets.has(id)) return;
+  fwFrameSets.set(id, null);
+  const images = [];
+  for (let n = 1; n <= 360; n++) {
+    const img = Object.assign(new Image(), { className: 'fw-layer', alt: '', draggable: false, src: `assets/img/model360/${id}/frame-${String(n).padStart(2, '0')}.webp` });
+    try { await img.decode(); } catch { break; }
+    // the visitor moved on: stop fetching, and look again next time
+    if (current?.id !== id) { fwFrameSets.delete(id); return; }
+    images.push(img);
+  }
+  if (images.length < 12) return;
+  fwFrameSets.set(id, { frames: true, list: images.map((img, i) => ({ deg: i * 360 / images.length, img })) });
+  if (current?.id === id) fwRender();
+}
+// draws fwDeg: two neighbouring photos cross faded, or one whole frame
+function fwRender(announce = true) {
+  if (!current || !tryFitMode) return;
+  const set = fwSet(current.id), { list, frames } = set, front = $('quickModelImage');
+  if (fwShownSet !== set) {
+    fwStage.querySelectorAll('.fw-layer').forEach(img => img.remove());
+    fwStage.append(...list.map(l => l.img).filter(img => img !== front));
+    // cached layers still carry their last opacity: start from the front, so a slow load never shows a stale or blank stage
+    for (const img of new Set([front, ...list.map(l => l.img)])) img.style.opacity = img === front && !frames ? '1' : '0';
+    fwShownSet = set;
+  }
+  let low = list.findLastIndex(l => l.deg <= fwDeg + .001), high = (low + 1) % list.length, t = 0;
+  if (!frames && !calm()) {
+    t = (fwDeg - list[low].deg) / ((list[high].deg - list[low].deg + 360) % 360 || 360);
+    t = fwClamp(t, 0, 1);
+  } else low = list.reduce((best, l, i) => fwGap(l.deg, fwDeg) < fwGap(list[best].deg, fwDeg) ? i : best, 0);
+  const under = list[low].img, over = t ? list[high].img : null;
+  // a photo still loading keeps the last picture on screen rather than a blank one
+  if ([under, over].every(img => !img || (img.complete && img.naturalWidth))) {
+    const fade = t * t * (3 - 2 * t);
+    for (const img of new Set([front, ...list.map(l => l.img)])) {
+      img.style.opacity = img === under ? '1' : img === over ? String(fade) : '0';
+      img.style.zIndex = img === over ? '1' : '0';
+    }
+  }
+  const names = frames ? [0, 1, 2, 3] : fwAvailableAngles(current.id);
+  const shown = frames || calm() ? list[low].deg : fwDeg;
+  const near = names.reduce((a, b) => fwGap(fwAngleDegrees[b], shown) < fwGap(fwAngleDegrees[a], shown) ? b : a);
+  let text = `${fwAngleNames[near]} · ${fwAngleDegrees[near]}°`;
+  if (fwGap(fwAngleDegrees[near], shown) > (frames ? 180 / list.length : 1)) {
+    const from = names.findLast(i => fwAngleDegrees[i] <= shown), to = names[(names.indexOf(from) + 1) % names.length];
+    text = `${fwAngleNames[from]} to ${fwAngleNames[to]} · ${Math.round(shown) % 360}°`;
+  }
+  const write = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+  write('fwModelAngle', text);
+  write('fwViewAngleCount', frames ? `360° VIEW · ${list.length} FRAMES` : `3D VIEW · ${list.length} ANGLES`);
+  write('fwTurnNote', frames ? '' : `360° preview built from ${list.length} AI generated angles.`);
+  front.alt = `${fwAngleNames[near]} view of adult model wearing ${current.name} in ${current.color}`;
+  all('[data-fw-angle]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fwAngle) === near)));
+  // spoken only when the nearest named view changes, never per frame
+  if (near !== fwSpoken && announce) $('quickModelStatus').textContent = `${fwAngleNames[near]} view.`;
+  fwSpoken = near;
 }
 function fwStopSpin() {
   if (fwSpinTimer !== null) { clearInterval(fwSpinTimer); fwSpinTimer = null; }
+  if (fwTurnFrame !== null) { cancelAnimationFrame(fwTurnFrame); fwTurnFrame = null; }
+  $('fwTurn').setAttribute('aria-pressed', 'false');
   $('fwSpin').setAttribute('aria-pressed', 'false'); $('fwSpinLabel').textContent = 'Auto rotate';
+}
+// 360: a slow endless turn, about 10 s a lap. With reduced motion it steps whole photos instead
+function fwStartTurn() {
+  fwStopSpin(); fwResetZoom();
+  $('fwTurn').setAttribute('aria-pressed', 'true');
+  fwLoadFrames(current.id);
+  let last = performance.now(), wait = 0;
+  const tick = now => {
+    if (!tryFitMode || !productDialog.open) { fwStopSpin(); return; }
+    const dt = fwClamp(now - last, 0, 50); last = now;
+    fwTurnFrame = requestAnimationFrame(tick);
+    if (!fwReady(fwSet(current.id))) return;
+    if (!calm()) fwDeg = (fwDeg + dt * .036) % 360;
+    else if ((wait += dt) >= 1400) { wait = 0; fwDeg = fwNextStop(fwNamedStops(current.id), 1); }
+    else return;
+    fwRender();
+  };
+  fwTurnFrame = requestAnimationFrame(tick);
 }
 function fwApplyZoom() {
   const show = (fwZoomLocked || (fwHovered && !fwHoverSuppressed)) && (!fwDrag || fwDrag.pan);
@@ -196,16 +303,10 @@ function setPicture(img, id, src) {
   if (img.getAttribute('src') !== src) img.src = src;
 }
 function fwSetAngle(index, announce = true) {
-  if (!current || !tryFitMode) return;
-  const next = (Number(index) % 4 + 4) % 4, src = fwAngleSource(current.id, next);
-  if (!src) return;
-  fwAngle = next;
-  const img = $('quickModelImage');
-  setPicture(img, current.id, src);
-  img.alt = `${fwAngleNames[next]} view of adult model wearing ${current.name} in ${current.color}`;
-  $('fwModelAngle').textContent = `${fwAngleNames[next]} · ${fwAngleDegrees[next]}°`;
-  all('[data-fw-angle]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fwAngle) === next)));
-  if (announce) $('quickModelStatus').textContent = `${fwAngleNames[next]} view: ${current.name}, ${current.color}.`;
+  if (!current || !tryFitMode || !fwAngleSource(current.id, index)) return;
+  fwDeg = fwAngleDegrees[index];
+  fwRender(false);
+  if (announce) $('quickModelStatus').textContent = `${fwAngleNames[index]} view: ${current.name}, ${current.color}.`;
 }
 function fwSelectAngle(index, announce = true) {
   fwStopSpin(); fwResetZoom(); fwSetAngle(index, announce);
@@ -226,15 +327,16 @@ function fwToggleZoom() {
 }
 function fwToggleSpin() {
   if (fwSpinTimer !== null) { fwStopSpin(); return; }
-  fwResetZoom();
+  fwStopSpin(); fwResetZoom();
   $('fwSpin').setAttribute('aria-pressed', 'true'); $('fwSpinLabel').textContent = 'Pause rotation';
-  fwSpinTimer = setInterval(() => { if (!tryFitMode || !productDialog.open) { fwStopSpin(); return; } fwSetAngle(fwNextAngle(1), false); }, 1100);
+  fwSpinTimer = setInterval(() => { if (!tryFitMode || !productDialog.open) { fwStopSpin(); return; } fwSetAngle(fwAngleDegrees.indexOf(fwNextStop(fwNamedStops(current.id), 1)), false); }, 1100);
 }
-function fwResetViewer(id) {
-  fwStopSpin(); fwDrag = null; fwStage.classList.remove('fw-dragging'); fwResetZoom(); fwAngle = 0; if (id) { fwWarm(id); fwUpdateAngleControls(id); }
+function fwResetViewer() {
+  fwStopSpin(); fwDrag = null; fwStage.classList.remove('fw-dragging'); fwResetZoom();
 }
 fwStage.addEventListener('pointerenter', e => {
-  if (e.pointerType !== 'mouse') return;
+  // the 360 turn keeps going under the pointer: no hover zoom until it stops
+  if (e.pointerType !== 'mouse' || fwTurnFrame !== null) return;
   fwHovered = true; fwHoverSuppressed = false; fwLocatePointer(e);
   fwStopSpin(); fwApplyZoom();
 });
@@ -244,7 +346,7 @@ fwStage.addEventListener('pointerleave', () => {
 fwStage.addEventListener('pointerdown', e => {
   if (e.button !== 0 || !tryFitMode) return;
   fwStopSpin();
-  fwDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, stepX: e.clientX, moved: false, angle: fwAngle, pan: fwZoomLocked && e.pointerType !== 'mouse' };
+  fwDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, turnX: null, deg: fwDeg, moved: false, pan: fwZoomLocked && e.pointerType !== 'mouse' };
   fwStage.classList.add('fw-dragging');
   if (fwDrag.pan) fwLocatePointer(e);
   else { fwZoomLocked = false; fwHovered = false; fwHoverSuppressed = true; }
@@ -256,18 +358,19 @@ fwStage.addEventListener('pointermove', e => {
     const dx = e.clientX - fwDrag.startX;
     if (Math.abs(dx) > 10 || Math.abs(e.clientY - fwDrag.startY) > 10) fwDrag.moved = true;
     if (fwDrag.pan) { fwLocatePointer(e); fwStage.style.setProperty('--fw-zoom', '2'); fwStage.style.setProperty('--fw-x', fwPanX + '%'); fwStage.style.setProperty('--fw-y', fwPanY + '%'); return; }
-    const steps = Math.trunc((e.clientX - fwDrag.stepX) / 55);
-    if (steps) { fwSetAngle(fwNextAngle(-steps), false); fwDrag.stepX += steps * 55; }
+    // the photo follows the finger: .75 degrees a pixel, counted from where the sideways drag began
+    if (fwDrag.turnX === null) { if (Math.abs(dx) <= 10) return; fwDrag.turnX = fwDrag.startX + Math.sign(dx) * 10; fwLoadFrames(current.id); }
+    fwDeg = ((fwDrag.deg - (e.clientX - fwDrag.turnX) * .75) % 360 + 360) % 360;
+    fwRender();
     return;
   }
-  if (e.pointerType === 'mouse') { fwHovered = true; fwLocatePointer(e); fwApplyZoom(); }
+  if (e.pointerType === 'mouse' && fwTurnFrame === null) { fwHovered = true; fwLocatePointer(e); fwApplyZoom(); }
 });
 function fwFinishDrag(e, cancelled = false) {
   if (!fwDrag || fwDrag.id !== e.pointerId) return;
-  const moved = fwDrag.moved, changed = fwDrag.angle !== fwAngle, pan = fwDrag.pan; fwDrag = null;
+  const moved = fwDrag.moved, pan = fwDrag.pan; fwDrag = null;
   fwStage.classList.remove('fw-dragging');
   try { if (fwStage.hasPointerCapture(e.pointerId)) fwStage.releasePointerCapture(e.pointerId); } catch {}
-  if (changed) $('quickModelStatus').textContent = fwAngleNames[fwAngle] + ' view.';
   if (!cancelled && !moved && e.pointerType !== 'mouse' && !pan) fwToggleZoom();
   else if (!cancelled && e.pointerType === 'mouse') { fwHovered = true; fwHoverSuppressed = false; fwLocatePointer(e); }
   else if (!fwZoomLocked) fwHovered = false;
@@ -277,12 +380,14 @@ fwStage.addEventListener('pointerup', e => fwFinishDrag(e));
 fwStage.addEventListener('pointercancel', e => fwFinishDrag(e, true));
 fwStage.addEventListener('lostpointercapture', e => fwFinishDrag(e, true));
 fwStage.addEventListener('keydown', e => {
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); fwSelectAngle(fwNextAngle(e.key === 'ArrowRight' ? 1 : -1)); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); fwStopSpin(); fwResetZoom(); fwStepKey(e.key === 'ArrowRight' ? 1 : -1); }
   else if (e.key === '+' || e.key === '=' || e.key === '-') { e.preventDefault(); if ((e.key === '-' && fwZoomLocked) || (e.key !== '-' && !fwZoomLocked)) fwToggleZoom(); }
   else if (e.key === 'Home') { e.preventDefault(); fwSelectAngle(0); }
 });
 all('[data-fw-angle]').forEach(b => b.addEventListener('click', () => fwSelectAngle(Number(b.dataset.fwAngle))));
 $('fwSpin').addEventListener('click', fwToggleSpin);
+$('fwTurn').addEventListener('click', () => { if (fwTurnFrame !== null) fwStopSpin(); else fwStartTurn(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) fwStopSpin(); });
 $('fwZoom').addEventListener('click', fwToggleZoom);
 $('fwReset').addEventListener('click', () => fwSelectAngle(0));
 
@@ -365,8 +470,11 @@ function setTryFitMode(show, announce = true) {
   $('quickTryFitAction').setAttribute('aria-pressed', String(tryFitMode));
   $('quickFitActionText').textContent = tryFitMode ? 'Back to product view' : 'Try Fit · see on a model';
   if (tryFitMode) {
-    if ($('quickModelImage').dataset.productId !== current.id) { fwResetViewer(current.id); fwSetAngle(0, false); }
-    else { fwWarm(current.id); fwUpdateAngleControls(current.id); fwSetAngle(fwAngle, false); }
+    // a new product starts at the front, unless the 360 turn is running: then it carries on
+    const turning = fwTurnFrame !== null;
+    if ($('quickModelImage').dataset.productId !== current.id) { fwResetViewer(); if (!turning) fwDeg = 0; }
+    fwUpdateAngleControls(current.id); fwRender(false);
+    if (turning) fwStartTurn();
     $('quickModelLabel').textContent = `${current.color} · ${current.name}`;
     if (announce) $('quickModelStatus').textContent = `Model preview updated: ${current.name}, ${current.color}.`;
   } else { fwResetViewer(); if (announce) $('quickModelStatus').textContent = 'Product view selected.'; }
@@ -404,7 +512,7 @@ function quickView(id, size, from) {
   } else glue.openDialog(productDialog);
   similarRow.scrollLeft = 0; similarArrows();
 }
-productDialog.addEventListener('close', () => { if (!productDialog.open) { tryFitMode = false; fwResetViewer(); } });
+productDialog.addEventListener('close', () => { if (!productDialog.open) { tryFitMode = false; fwResetViewer(); fwDeg = 0; } });
 $('sizeOptions').addEventListener('click', e => {
   const b = e.target.closest('[data-size]');
   if (b) { selectSize(b.dataset.size); $('sizeError').textContent = ''; }

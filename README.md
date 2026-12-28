@@ -16,6 +16,13 @@ Without a key, or if Groq fails, the page uses the quick form instead.
 - Tagline, products, prices and size chart: `js/data.js`. `index.html` holds fallback copies of the tagline for search engines.
 - Logo: `assets/img/logo.png` (light backgrounds) and `logo-white.png` (dark), made from the client's `Logo.png`; `favicon.png` and `share.png` are cut from the same art. Never redraw it in code. Sizes: the variables at the top of `css/styles.css`.
 
+## 360 view in Try Fit
+The 360° button blends the product's angle photos. To use a real 360 set instead, add the folder `assets/img/model360/<product id>/` (ids are in `js/data.js`); nothing else needs editing.
+- Files: `frame-01.webp`, `frame-02.webp` ... `frame-100.webp`, with no gaps (it stops at the first missing number).
+- 12 frames at least, 36 recommended, up to 360. Spread evenly over one full turn: frame 01 is the front, then turning towards Right, Back, Left.
+- Size: 553 × 940 px, like the photos in `assets/img/model/`, all the same, ideally under 60 KB each.
+- Without the folder, the browser console shows one "404" for `frame-01.webp` the first time a visitor turns that product. That is expected.
+
 ## Vercel
 Add `GROQ_API_KEY` under Project Settings > Environment Variables, then deploy. The server function is `api/fit.js`.
 

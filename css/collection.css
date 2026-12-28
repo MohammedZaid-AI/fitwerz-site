@@ -164,6 +164,14 @@ dialog#productOverlay.fw-modal{max-width:865px}
 @media (hover:none),(pointer:coarse){#productOverlay .fw-view-help-mouse{display:none}#productOverlay .fw-view-help-touch{display:inline}}
 @media(prefers-reduced-motion:reduce){#productOverlay .fw-model-image-wrap img{transition:none}}
 
+/* ---------- 360 view: the other photos, or real frames, stacked over the front one ---------- */
+#productOverlay #quickModelImage{position:relative}
+#productOverlay .fw-model-image-wrap .fw-layer{position:absolute;inset:0;margin:auto;opacity:0;will-change:auto}
+#productOverlay .fw-view-hud{z-index:3}
+#productOverlay #fwTurn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+/* four tools: a tidy two by two where they cannot share one row */
+@media(max-width:880px){#productOverlay .fw-rotation-tools{display:grid;grid-template-columns:1fr 1fr}}
+
 /* ---------- the reference's "fw-product-tools-styles" block ---------- */
 #productOverlay .fw-view-switch{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #productOverlay .fw-view-switch button{font-size:11px;min-height:42px;letter-spacing:.015em;padding:9px 5px;white-space:normal;line-height:1.2}
