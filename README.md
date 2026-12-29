@@ -4,28 +4,18 @@
     npm start
 Open http://127.0.0.1:3000/. Needs Node 20.12 or newer. There is nothing to install.
 
-## AI fit finder (Groq)
-1. Create a key at https://console.groq.com/keys
-2. Copy `.env.example` to `.env.local` and put the key after `GROQ_API_KEY=`
-3. Restart. The startup line should say "Groq key found".
+## The design
+The page is the client's `FITWERZ_Updated_Logo_Index.html`, converted mechanically: `index.html` is its markup, `css/site.css` its style blocks in the original order, `js/site.js` its script, and `assets/client/` its embedded files. Keep the client's file and the original video outside git.
 
-`.env.local` is ignored by git and Vercel. Never put the key in `js/` or `index.html`.
-Without a key, or if Groq fails, the page uses the quick form instead.
+- Products, prices, size ranges and all copy: `js/site.js` and `index.html`.
+- WhatsApp number, Instagram and YouTube links: `fwSocialConfig` at the top of `js/site.js` (all empty for now).
 
-- Model: the `MODEL` line at the top of `api/fit.js`.
-- Tagline, products, prices and size chart: `js/data.js`. `index.html` holds fallback copies of the tagline for search engines.
-- Logo: `assets/img/logo.png` (light backgrounds) and `logo-white.png` (dark), made from the client's `Logo.png`; `favicon.png` and `share.png` are cut from the same art. Never redraw it in code. Sizes: the variables at the top of `css/styles.css`.
+## AI fit finder (Groq), not connected to the page
+`api/fit.js` still works, but nothing on the page calls it: the client's help popup has no text box and says it is "not a live agent".
+The function reads its own catalogue from `js/data.js`, which still has the earlier product and fabric names. Update that before connecting it again.
 
-## 360 view in Try Fit
-The 360° button blends the product's angle photos. To use a real 360 set instead, add the folder `assets/img/model360/<product id>/` (ids are in `js/data.js`); nothing else needs editing.
-- Files: `frame-01.webp`, `frame-02.webp` ... `frame-100.webp`, with no gaps (it stops at the first missing number).
-- 12 frames at least, 36 recommended, up to 360. Spread evenly over one full turn: frame 01 is the front, then turning towards Right, Back, Left.
-- Size: 553 × 940 px, like the photos in `assets/img/model/`, all the same, ideally under 60 KB each.
-- Without the folder, the browser console shows one "404" for `frame-01.webp` the first time a visitor turns that product. That is expected.
+To run it: create a key at https://console.groq.com/keys, copy `.env.example` to `.env.local` and put the key after `GROQ_API_KEY=`. Never put the key in `js/` or `index.html`. Model: the `MODEL` line in `api/fit.js`. Limit: 20 messages per 10 minutes per IP, per server instance.
 
 ## Vercel
 Add `GROQ_API_KEY` under Project Settings > Environment Variables, then deploy. The server function is `api/fit.js`.
 
-## Limits
-- This site: 20 chat messages per 10 minutes per IP, counted separately by each server instance.
-- Groq: your account's own limits apply to all shoppers together. Check them at https://console.groq.com/settings/limits
