@@ -33,12 +33,20 @@ function make(video, product, colour, reverse) {
   const slug = colour.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   if (id === 'NaN' || id === '0' || !slug) throw new Error('Give the product as 1 or FW-01, and the colour as a name.');
 
-  const total = Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames',
-    '-show_entries', 'stream=nb_read_frames', '-of', 'default=nw=1:nk=1', video], { encoding: 'utf8' }).trim());
-  if (!(total >= FRAMES)) throw new Error(`The video has ${total || 0} frames. It needs at least ${FRAMES}.`);
+  // picked by time, not frame number: phone videos often have an uneven frame rate
+  const times = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'frame=best_effort_timestamp_time',
+    '-of', 'default=nw=1:nk=1', video], { encoding: 'utf8', maxBuffer: 1 << 26 }).split(/\r?\n/).map(parseFloat).filter(Number.isFinite);
+  const total = times.length;
+  if (total < FRAMES) throw new Error(`The video has ${total} frames. It needs at least ${FRAMES}.`);
 
   // evenly spaced over the circle; the end of the video is the same angle as the start, so it is not used
-  let picks = Array.from({ length: FRAMES }, (_, i) => Math.floor(i * total / FRAMES));
+  const first = times[0], span = times[total - 1] - first, turn = span + span / (total - 1);
+  let at = 0;
+  const picks = Array.from({ length: FRAMES }, (_, i) => {
+    const wanted = first + i * turn / FRAMES;
+    while (at + 1 < total && Math.abs(times[at + 1] - wanted) <= Math.abs(times[at] - wanted)) at++;
+    return at;
+  });
   const temp = mkdtempSync(join(tmpdir(), 'fitwerz-360-'));
   try {
     execFileSync('ffmpeg', ['-v', 'error', '-i', video, '-an',
