@@ -198,4 +198,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </head>
 <body id="top">
+<div class="fw-intro" id="fwBrandIntro" aria-label="FITWERZ silver signature emblem opening animation" aria-hidden="true"><div class="fw-intro-main"><svg class="fw-intro-mark" viewBox="-8 -4 120 102" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path class="fw-intro-e e1" fill="#C4CFDB" d="M23 4 H104 L93 24 H12 Z"/><path class="fw-intro-e e2" fill="#C4CFDB" d="M17 37 H98 L87 57 H6 Z"/><path class="fw-intro-e e3" fill="#C4CFDB" d="M11 70 H92 L81 90 H0 Z"/></svg><div class="fw-intro-rule"></div><p class="fw-intro-tag">Wear The Unexpected</p></div><button type="button" class="fw-intro-skip" id="fwIntroSkip">Skip intro</button></div>
+<script id="fwBrandIntroController">
+(function(){
+ const intro=document.getElementById("fwBrandIntro"), skip=document.getElementById("fwIntroSkip");
+ if(!intro||!skip||window.matchMedia("(prefers-reduced-motion: reduce)").matches){if(intro)intro.remove();return}
+ try{if(sessionStorage.getItem("fw-intro-seen")==="1"){intro.remove();return}sessionStorage.setItem("fw-intro-seen","1")}catch(e){}
+ let dismissed=false,timer;let originalOverflow=document.documentElement.style.overflow;
+ const mainElements=()=>Array.from(document.body.children).filter(el=>el!==intro&&el.tagName!=="SCRIPT"&&el.tagName!=="STYLE");
+ const hero=()=>document.getElementById("heroVideo");
+ const stopHero=()=>{const v=hero();if(v){v.autoplay=false;v.pause();}};
+ const startHero=()=>{const v=hero();if(!v){document.addEventListener("DOMContentLoaded",startHero,{once:true});return}v.autoplay=true;try{v.currentTime=0}catch{}const p=v.play();if(p&&typeof p.catch==="function")p.catch(()=>{});};
+ const setInert=()=>{if(!dismissed){mainElements().forEach(el=>{el.inert=true});stopHero();}};
+ function dismiss(manual){
+   if(dismissed)return;
+   dismissed=true;clearTimeout(timer);intro.remove();document.documentElement.style.overflow=originalOverflow;
+   mainElements().forEach(el=>{el.inert=false});
+   document.removeEventListener("keydown",handleEscape);
+   startHero();
+   if(manual){const target=document.querySelector(".brand");if(target)target.focus({preventScroll:true})}
+ }
+ function handleEscape(e){if(e.key==="Escape"){e.preventDefault();dismiss(true)}}
+ intro.setAttribute("aria-hidden","false");
+ intro.classList.add("is-playing");
+ document.documentElement.style.overflow="hidden";
+ skip.addEventListener("click",()=>dismiss(true));
+ document.addEventListener("keydown",handleEscape);
+ document.addEventListener("DOMContentLoaded",setInert,{once:true});
+ // Auto-dismiss, plus a fail-safe even if animation events are unavailable.
+ timer=setTimeout(()=>dismiss(false),3000);
+ intro.addEventListener("animationend",e=>{if(e.target===intro&&e.animationName==="fwIntroOut")dismiss(false)});
+ window.addEventListener("pageshow",e=>{if(e.persisted)dismiss(false)});
+})();
+</script>
+
 </body></html>
