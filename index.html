@@ -1,348 +1,201 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f7f5">
-<meta name="color-scheme" content="light">
-<!-- First paint: soft white, plus the loader. Pure CSS, so it always finishes. Fallback colours mirror css/styles.css. -->
-<style>
-html,body{background:var(--bg,#f7f7f5);margin:0}
-#loader{position:fixed;inset:0;z-index:1000;background:var(--bg,#f7f7f5);display:grid;place-items:center;color:var(--ink,#151b26);animation:ld-lift .5s cubic-bezier(.76,0,.24,1) 1.55s forwards}
-.ld-logo{position:relative;width:var(--logo-loader,min(90vw,720px));aspect-ratio:1736/263}
-/* the client's logo file, cut into letters and three bars so the bars can fly in */
-.ld-logo img{position:absolute;inset:0;width:100%;height:100%}
-#loader .ld-bar{animation:ld-bar .42s cubic-bezier(.2,.9,.25,1.15) both}
-#loader .ld-l{clip-path:polygon(0 0,56.567% 0,56.567% 100%,70.104% 100%,70.104% 0,100% 0,100% 100%,0 100%);animation:ld-letter .4s cubic-bezier(.2,.8,.2,1) both}
-@keyframes ld-bar{from{opacity:0;transform:translateX(-260px)}40%{opacity:1}to{opacity:1;transform:none}}
-@keyframes ld-letter{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
-@keyframes ld-lift{to{transform:translateY(-100%);visibility:hidden}}
-.no-loader #loader{display:none}
-@media (prefers-reduced-motion:reduce){#loader{display:none}}
-</style>
-<script>
-(function(){
-  var seen=false;
-  try{seen=sessionStorage.getItem('fitwerz-seen');sessionStorage.setItem('fitwerz-seen','1')}catch(e){}
-  if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('no-loader');
-})();
-</script>
-<title>FITWERZ | Wear the Unexpected</title>
-<meta name="description" content="Wear the Unexpected | Premium men's innerwear: explore the proposed collection, find your size and try the launch preview.">
-<link rel="icon" type="image/png" href="assets/img/favicon.png">
-<meta property="og:type" content="website">
-<meta property="og:title" content="FITWERZ | Wear the Unexpected">
-<meta property="og:image" content="https://fitwerz-site.vercel.app/assets/img/share.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="assets/fonts/montserrat-extrabold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="assets/img/logo.png">
-<link rel="preload" as="image" href="assets/video/hero-poster.jpg">
-<link rel="stylesheet" href="css/styles.css">
-<link rel="stylesheet" href="css/collection.css">
-<script defer src="js/vendor/gsap.min.js"></script>
-<script defer src="js/vendor/ScrollTrigger.min.js"></script>
-<script defer src="js/data.js"></script>
-<script defer src="js/collection.js"></script>
-<script defer src="js/shop.js"></script>
-<script defer src="js/fx.js"></script>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071b35">
+<title>FITWERZ | Wear The Unexpected — Men's Innerwear</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#071b35">
+<meta name="description" content="Discover FITWERZ men's trunks, briefs and vests. Wear The Unexpected.">
+<link rel="stylesheet" href="/css/site.css">
+<link rel="icon" type="image/svg+xml" href="/assets/client/img/favicon.svg">
+<!-- Embedded typeface licences (SIL Open Font License)
+Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+
 </head>
-<body>
-
-<div id="loader" aria-hidden="true">
-  <div class="ld-logo">
-    <img class="ld-l" style="animation-delay:.6s" src="assets/img/logo.png" alt="">
-    <img class="ld-bar" style="animation-delay:.05s;clip-path:inset(0 29.896% 71.5% 56.567%)" src="assets/img/logo.png" alt="">
-    <img class="ld-bar" style="animation-delay:.18s;clip-path:inset(28.5% 29.896% 29.5% 56.567%)" src="assets/img/logo.png" alt="">
-    <img class="ld-bar" style="animation-delay:.31s;clip-path:inset(70.5% 29.896% 0 56.567%)" src="assets/img/logo.png" alt="">
-  </div>
-</div>
-
-<a class="skip" href="#collection">Skip to collection</a>
-<div class="announce">Launch preview <span>&middot; Designed for everyday confidence</span></div>
-
-<header class="header">
-  <a class="brand" href="#top" aria-label="FITWERZ home"><img src="assets/img/logo.png" width="1736" height="263" alt=""></a>
-  <nav id="main-nav" aria-label="Main">
-    <a href="#collection" data-category="All">Shop all</a>
-    <a href="#collection" data-category="Trunks">Trunks</a>
-    <a href="#collection" data-category="Briefs">Briefs</a>
-    <a href="#collection" data-category="Vests">Vests</a>
-    <a href="#packs">Packs</a>
-    <a href="#fit" data-act="size-guide" aria-haspopup="dialog">Fit finder</a>
-    <a href="#fabrics">Fabric</a>
-  </nav>
-  <div class="header-actions">
-    <button class="icon-btn" data-act="search" aria-label="Search the collection"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
-    <button class="icon-btn" data-act="saved" aria-label="Saved products"><svg viewBox="0 0 24 24"><path d="M20.8 8.5c0 4-8.8 10-8.8 10S3.2 12.5 3.2 8.5a4.6 4.6 0 0 1 8.8-1.9 4.6 4.6 0 0 1 8.8 1.9Z"/></svg><span class="count" id="saved-count" hidden>0</span></button>
-    <button class="icon-btn" data-act="bag" aria-label="Shopping bag"><svg viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg><span class="count" id="bag-count" hidden>0</span></button>
-    <button class="icon-btn menu-btn" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="main-nav"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  </div>
-</header>
-
-<main id="top">
-<section class="hero">
-  <!-- the video carries its own headline, so the page's h1 is for screen readers only.
-       js/fx.js attaches the source after the loader, and never for reduced motion or Data Saver -->
-  <h1 class="sr-only" data-tagline>Wear the Unexpected</h1>
-  <div class="hero-media" aria-hidden="true">
-    <video class="hero-video" muted autoplay loop playsinline preload="metadata" poster="assets/video/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-      <source data-src="assets/video/hero.mp4" type="video/mp4">
-    </video>
-  </div>
-  <button type="button" class="hero-toggle" aria-label="Pause background video" hidden>
-    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
-    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7Z"/></svg>
-  </button>
-  <div class="hero-actions">
-    <a href="#collection" class="btn primary">Explore collection</a>
-    <button class="btn outline" data-act="size-guide" aria-haspopup="dialog">Find my fit <span aria-hidden="true">&#10022;</span></button>
-  </div>
-</section>
-
-<section class="section" id="categories" aria-labelledby="categories-title">
-  <div class="section-top">
-    <h2 id="categories-title">Shop by category</h2>
-    <p class="muted">Discover modern essentials for every day.</p>
-  </div>
-  <div class="cat-grid">
-    <button type="button" class="cat-card" data-shop="Trunks">
-      <span class="cat-photo"><img src="assets/img/cat-trunks.jpg" width="700" height="700" loading="lazy" alt="Black signature trunks"></span>
-      <span class="cat-caption">Trunks<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-    <button type="button" class="cat-card" data-shop="Briefs">
-      <span class="cat-photo"><img src="assets/img/cat-briefs.jpg" width="700" height="700" loading="lazy" alt="Black signature briefs"></span>
-      <span class="cat-caption">Briefs<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-    <button type="button" class="cat-card" data-shop="Vests">
-      <span class="cat-photo"><img src="assets/img/cat-vests.jpg" width="700" height="700" loading="lazy" alt="White signature vest"></span>
-      <span class="cat-caption">Vests<span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-  </div>
-</section>
-
-<section class="values" aria-label="Collection design goals">
-  <div><span class="mark"></span><strong>Thoughtful fit</strong><small>Designed around movement</small></div>
-  <div><span class="mark"></span><strong>Everyday comfort</strong><small>Fabric-first essentials</small></div>
-  <div><span class="mark"></span><strong>Signature E</strong><small>Distinctive minimal styling</small></div>
-  <div><span class="mark"></span><strong>Personal guidance</strong><small>Find what suits you</small></div>
-</section>
-
-<section class="section" id="collection" aria-labelledby="collection-title">
-  <div class="section-top">
-    <h2 id="collection-title">The FITWERZ collection</h2>
-    <p>Preview of proposed products and indicative launch prices. Final materials, sizing and pricing to be confirmed.</p>
-  </div>
-  <div class="toolrow">
-    <div class="tabs" role="group" aria-label="Filter categories">
-      <button type="button" class="tab active" data-category="All" aria-pressed="true">All</button>
-      <button type="button" class="tab" data-category="Trunks" aria-pressed="false">Trunks</button>
-      <button type="button" class="tab" data-category="Briefs" aria-pressed="false">Briefs</button>
-      <button type="button" class="tab" data-category="Vests" aria-pressed="false">Vests</button>
-    </div>
-    <div class="filter">
-      <input id="search" type="search" placeholder="Search collection" aria-label="Search collection">
-      <select id="fabric-filter" aria-label="Filter by fabric"><option value="">All fabrics</option></select>
-      <select id="colour-filter" aria-label="Filter by colour"><option value="">All colours</option><option>Black</option><option>Navy</option><option>White</option><option>Charcoal</option></select>
-      <select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
-    </div>
-  </div>
-  <div class="fw-catalog-status">
-    <div class="results" id="results" aria-live="polite"></div>
-    <button type="button" id="fwAutoColour" class="fw-auto-colour" aria-label="Pause automatic colour cycling" hidden><svg viewBox="0 0 24 24" aria-hidden="true" id="fwAutoColourIcon"><path d="M9 5v14M15 5v14"/></svg><span id="fwAutoColourLabel">Pause colours</span></button>
-  </div>
-  <div class="grid" id="grid"></div>
-</section>
-
-<section class="dark" id="packs" aria-labelledby="packs-title">
-  <div class="section packs">
-    <img class="packs-photo" src="assets/img/pack-box.jpg" width="1400" height="933" loading="lazy" alt="FITWERZ navy presentation box with folded men's innerwear">
-    <div>
-      <h2 id="packs-title">More of what<br>moves with you.</h2>
-      <p class="muted">Mix colours, styles and sizes in a FITWERZ essentials pack. Build a collection that is distinctly yours.</p>
-      <div class="tiers">
-        <button type="button" data-pack="2" aria-haspopup="dialog"><strong>2-piece</strong><small>Proposed 10% saving</small></button>
-        <button type="button" data-pack="3" aria-haspopup="dialog"><strong>3-piece</strong><small>Proposed 15% saving</small></button>
-        <button type="button" data-pack="4" aria-haspopup="dialog"><strong>4-piece</strong><small>Proposed 20% saving</small></button>
-      </div>
-      <button type="button" class="btn orange" data-pack="3" aria-haspopup="dialog">Build your pack <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
-      <p class="fine">Illustrative launch offers and product packaging. Final offers to be confirmed.</p>
-    </div>
-  </div>
-</section>
-
-<section class="dark" id="fabrics" aria-labelledby="fabrics-title">
-  <div class="section fabrics">
-    <div>
-      <h2 id="fabrics-title">Know what you wear.</h2>
-      <p class="muted">Explore the proposed fabrics and find the collection that suits your routine.</p>
-    </div>
-    <div class="fabric-links">
-      <button type="button" data-fabric="bamboo"><strong>Bamboo Blend</strong><small>Proposed for the white brief and the rib vest</small></button>
-      <button type="button" data-fabric="micromodal"><strong>MicroModal Stretch</strong><small>Proposed for the navy trunk</small></button>
-      <button type="button" data-fabric="polyamide"><strong>Polyamide Stretch</strong><small>Proposed for the black trunk, black brief and crew neck vest</small></button>
-      <button type="button" data-shop="All"><strong>All Essentials <span aria-hidden="true">&#8599;&#xFE0E;</span></strong><small>Explore the full range</small></button>
-    </div>
-  </div>
-</section>
-
-<section class="fit-band" id="fit" aria-labelledby="fit-title">
-  <div>
-    <h2 id="fit-title">Discover your FITWERZ fit.</h2>
-    <p class="muted">Use the proposed fit guide as a starting point for finding your size.</p>
-  </div>
-  <button type="button" class="btn primary" data-act="size-guide" aria-haspopup="dialog">Open fit finder <span aria-hidden="true">&#8599;&#xFE0E;</span></button>
-</section>
-
-<section class="section" id="service" aria-labelledby="service-title">
-  <div class="section-top">
-    <h2 id="service-title">We're here to help.</h2>
-    <p class="muted">Explore shopping support and launch information.</p>
-  </div>
-  <div class="care-grid">
-    <button type="button" class="care-card" data-act="care" data-care="track" aria-haspopup="dialog">
-      <strong>Track an order</strong>
-      <small>Order status and shipment tracking.</small>
-      <span>Open tracker <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-    <button type="button" class="care-card" data-act="care" data-care="returns" aria-haspopup="dialog">
-      <strong>Returns &amp; exchanges</strong>
-      <small>Find out how the proposed support flow works.</small>
-      <span>Learn more <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-    <button type="button" class="care-card" data-act="care" data-care="faq" aria-haspopup="dialog">
-      <strong>FAQs &amp; care</strong>
-      <small>Explore fit, materials, care and launch details.</small>
-      <span>View help <span aria-hidden="true">&#8599;&#xFE0E;</span></span>
-    </button>
-  </div>
-</section>
-
-<section class="section faq" id="faq" aria-labelledby="faq-title">
-  <div>
-    <p class="kicker"><span class="mark"></span>Need to know</p>
-    <h2 id="faq-title">Questions, answered.</h2>
-  </div>
-  <div>
-    <details><summary>How do I choose the correct size?</summary><p>Use the fit finder. Measure your natural waist for trunks and briefs, or your chest for vests. All sizes are indicative until the final supplier size chart is approved.</p></details>
-    <details><summary>Can I place a real order now?</summary><p>No. This is a launch preview. You can try the whole shopping journey, but real orders, stock and payments are not connected.</p></details>
-    <details><summary>Will you deliver in Kerala?</summary><p>Kerala is the proposed first market. Serviceability, rates and delivery estimates will be confirmed when a courier is connected.</p></details>
-    <details><summary>What is the return and exchange policy?</summary><p>Hygiene, defect and exchange policies will be published before launch. No real purchases are accepted in this preview.</p></details>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="footer-grid">
-    <div>
-      <a class="brand" href="#top" aria-label="FITWERZ home"><img src="assets/img/logo-on-dark.png" width="1736" height="263" alt="FITWERZ"></a>
-      <h3 data-tagline>Wear the Unexpected</h3>
-      <p>Men's innerwear. A more considered everyday.</p>
-    </div>
-    <div><h4>Explore</h4><a href="#collection" data-category="Trunks">Trunks</a><a href="#collection" data-category="Briefs">Briefs</a><a href="#collection" data-category="Vests">Vests</a><a href="#packs">Packs</a><a href="#fabrics">Fabric</a></div>
-    <div><h4>Help</h4><button data-act="size-guide" aria-haspopup="dialog">Fit finder</button><button data-act="chat">Ask Fitwerz</button><button data-act="care" data-care="faq" aria-haspopup="dialog">FAQs</button><button data-act="care" data-care="track" aria-haspopup="dialog">Demo orders</button><button data-act="saved">Saved products</button></div>
-    <div><h4>Talk to us</h4><p id="contact"></p><p>Launch preview: products, prices and specifications are proposed. No charges or shipments.</p><button data-act="privacy">Privacy and demo data</button></div>
-  </div>
-  <div class="footer-bottom"><span>&copy; 2026 FITWERZ</span><span>India &middot; INR &#8377;</span><span>Launch preview</span></div>
-</footer>
-
-<dialog id="productOverlay" class="fw-modal" aria-labelledby="quickTitle">
-<button class="close" type="button" data-close aria-label="Close product details">×</button><div class="quick-layout"><div class="quick-media"><div class="fw-view-switch" role="group" aria-label="Product preview mode"><button type="button" id="quickProductView" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="m3 16 5-5 4 4 3-3 6 6"></path><circle cx="16" cy="8" r="1.5"></circle></svg> Product view</button><button type="button" id="quickTryFit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.3"></circle><path d="M4 9l4-2h8l4 2M12 7v7m-4-5 1 6-1 7m8-13-1 6 1 7M9 15h6"></path></svg> Try Fit</button><button type="button" id="fwMicroTab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19h11M9 19v-4m5-12-5 8m3-9 5 3m-8 7 4 2m-5-3-2 3m5 3c5 2 10-3 8-8M4 22h16"/><circle cx="14" cy="10" r="2"/></svg> Fabric Microscope</button></div>
-<div id="quickPhoto"><img class="shot" alt="" width="512" height="512"></div>
-<div class="fw-model-preview" id="quickModelPreview" hidden><div class="fw-model-image-wrap" id="fwModelStage" tabindex="0" role="group" aria-label="3D-style model viewer. Drag horizontally or use left and right arrows to rotate. Hover to zoom, or use the Zoom button."><div class="fw-view-hud"><span id="fwViewAngleCount">3D VIEW · 4 ANGLES</span><span class="fw-view-angle" id="fwModelAngle">Front · 0°</span></div>
-<img id="quickModelImage" alt="" decoding="async" draggable="false"></div>
-<div class="fw-view-controls"><div class="fw-angle-row" role="group" aria-label="Model viewing angle"><button type="button" data-fw-angle="0" aria-pressed="true">Front</button><button type="button" data-fw-angle="1" aria-pressed="false">Right</button><button type="button" data-fw-angle="2" aria-pressed="false">Back</button><button type="button" data-fw-angle="3" aria-pressed="false">Left</button></div>
-<div class="fw-rotation-tools"><button class="fw-tool" type="button" id="fwSpin" aria-pressed="false" aria-label="Auto rotate available model views"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3.1 6.8M3 5v7h7"/></svg><span id="fwSpinLabel">Auto rotate</span></button><button class="fw-tool" type="button" id="fwZoom" aria-pressed="false" aria-label="Toggle 2× zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7.5v6m-3-3h6"/></svg><span id="fwZoomLabel">Zoom 2×</span></button><button class="fw-tool" type="button" id="fwTurn" aria-pressed="false" aria-label="360° spin view"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.5"/><path d="M12 3v18m-3-7.6 3 3-3 3"/></svg>360°</button><button class="fw-tool" type="button" id="fwReset" aria-label="Reset angle and zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><circle cx="12" cy="12" r="3"/></svg>Reset</button></div>
-<p class="fw-view-help"><span class="fw-view-help-mouse">Drag to rotate · hover to zoom 2×.</span><span class="fw-view-help-touch">Swipe to rotate · tap Zoom to magnify.</span></p></div>
-<div class="fw-model-meta"><strong id="quickModelLabel"></strong><small>AI-generated multi-angle preview, not a true 3D scan. Actual fit and shade may vary; use the size guide. <span id="fwTurnNote"></span></small></div>
-</div>
-<section class="fw-extra-panel" id="fwMicroPreview" hidden aria-label="FITWERZ Fabric Microscope"><div class="fw-extra-stage" id="fwMicroStage" tabindex="0" role="group" aria-label="Illustrative fabric detail viewer. Select a detail and magnification or use arrow keys to pan."><span class="fw-extra-head" id="fwMicroCaption">MACRO VIEW</span><img id="fwMicroImage" alt="" decoding="async" draggable="false"></div>
-<div class="fw-extra-controls"><div class="fw-control-heading">Inspect garment details</div>
-<div class="fw-micro-zones" role="group" aria-label="Detail area"><button type="button" class="fw-core-btn" data-fw-zone="overview" aria-pressed="true">Overview</button><button type="button" class="fw-core-btn" data-fw-zone="texture" aria-pressed="false">Texture</button><button type="button" class="fw-core-btn" data-fw-zone="trim" id="fwMicroTrim" aria-pressed="false">Waistband</button><button type="button" class="fw-core-btn" data-fw-zone="finish" aria-pressed="false">Stitching</button></div>
-<div class="fw-micro-range"><label for="fwMicroRange">Magnify</label><input type="range" id="fwMicroRange" min="1" max="5" step="1" value="1" aria-label="Fabric magnification from 1 to 5 times" aria-valuetext="1 times"><output id="fwMicroScaleValue" for="fwMicroRange">1×</output></div>
-<p class="fw-extra-note">AI-generated macro illustration, not a photograph of a manufactured sample. Texture, stitching and fabric composition are indicative.</p></div>
-</section>
-<div id="quickModelStatus" class="fw-model-status" aria-live="polite"></div>
-</div>
-<div class="quick-content"><p id="quickCategory"></p><h2 id="quickTitle" tabindex="-1"></h2><p id="quickFabric"></p><p id="quickDesc"></p><span class="qprice" id="quickPrice"></span><div class="size-label"><span>Explore colours and styles</span></div>
-<div class="color-variants" id="quickColors"></div>
-<button class="fw-fit-suggestion" id="quickTryFitAction" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2.3"></circle><path d="M4 9l4-2h8l4 2M12 7v7m-4-5 1 6-1 7m8-13-1 6 1 7M9 15h6"></path></svg> <span id="quickFitActionText">Try Fit · see on a model</span><span aria-hidden="true" class="fw-fit-arrow">→</span></button><div class="size-label"><span>Choose size</span><button type="button" class="text-button" id="quickFit" data-act="size-guide">Fit guide</button></div>
-<div class="sizes" id="sizeOptions"></div>
-<button type="button" class="primary orange wide" id="addToBag">Add to bag</button><button type="button" class="fw-quick-compare" id="fwQuickCompare"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4h-4v16h4m8-16h4v16h-4m-4-16v16M2 8h8m4 8h8"/></svg> Compare this product</button><div class="error" id="sizeError" role="status"></div>
-<p>Indicative price and concept imagery. Final specifications pending.</p><div class="detail-block"><details><summary>Fabric & design</summary><p id="quickComposition"></p><p>Signature three-bar E emblem and understated finish.</p></details>
-<details><summary>Illustrative size chart</summary><div id="quickChart"></div>
-<p>Measurements in inches. Supplier chart to be confirmed.</p></details>
-<details><summary>Garment care</summary><p>Proposed general guidance: wash with similar colours and avoid bleach. Follow the final garment care label.</p></details>
-<details><summary>Delivery & availability</summary><p>Enter an Indian PIN code to validate the format. Live serviceability is not connected.</p><div class="pin-row"><input id="pinInput" inputmode="numeric" maxlength="6" placeholder="6-digit PIN" aria-label="Indian postal PIN code"><button type="button" id="pinCheck">CHECK</button></div>
-<p id="pinResult" class="pin-result" role="status"></p></details>
-<details><summary>Customer reviews</summary><p>Verified customer reviews will be available after launch. No ratings have been invented for this concept.</p></details>
-</div>
-<section class="fw-similar" aria-labelledby="similarTitle"><div class="fw-similar-head"><h3 id="similarTitle">Similar products</h3><div class="fw-similar-arrows"><button type="button" id="similarPrev" aria-label="Previous similar products" aria-controls="quickSimilar">&#8249;</button><button type="button" id="similarNext" aria-label="Next similar products" aria-controls="quickSimilar">&#8250;</button></div></div>
-<div class="fw-similar-row" id="quickSimilar"></div></section>
-</div>
-</div>
-</dialog>
-<dialog id="compareOverlay" class="fw-modal" aria-labelledby="fwCompareTitle">
-<button class="close" type="button" data-close aria-label="Close product comparison">×</button><div class="fw-compare-heading"><h2 id="fwCompareTitle">Compare products</h2><p>Change any product to see an instant comparison.</p></div>
-<div class="fw-easy-toolbar"><label class="fw-difference-toggle"><input type="checkbox" id="fwDifferencesOnly"> Differences only</label><button class="fw-compare-btn" type="button" id="fwCompareThird">+ Add third product</button></div>
-<div id="fwCompareMsg" class="fw-price-summary" role="status"></div>
-<div id="fwCompareGrid" class="fw-compare-grid" role="region" aria-label="Side-by-side product comparison"></div>
-<p class="fw-compare-note">Proposed product specifications and indicative prices. Final fabric composition, measurements and performance are subject to sample testing.</p>
-</dialog>
-<dialog id="fit-dialog" class="modal" aria-label="Fit finder"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
-<dialog id="pack-dialog" class="modal" aria-labelledby="pack-title">
-  <button class="close" data-close aria-label="Close">&times;</button>
-  <div class="body">
-    <h2 id="pack-title">Build your FITWERZ pack</h2>
-    <p class="muted">Choose any proposed product and size for each piece. Discounts are illustrative. You can mix trunks, briefs and vests.</p>
-    <form id="pack-form" novalidate>
-      <fieldset><legend>Pieces in your pack</legend><div class="chips pack-count">
-        <label class="chip"><input type="radio" name="count" value="2"><span>2 pieces<small>Save 10%</small></span></label>
-        <label class="chip"><input type="radio" name="count" value="3"><span>3 pieces<small>Save 15%</small></span></label>
-        <label class="chip"><input type="radio" name="count" value="4"><span>4 pieces<small>Save 20%</small></span></label>
-      </div></fieldset>
-      <div id="pack-rows"></div>
-      <div class="result">
-        <div class="tally"><span>Individual prices</span><span id="pack-base"></span></div>
-        <div class="tally"><span>Proposed pack saving</span><span id="pack-save"></span></div>
-        <div class="subtotal"><span>Pack price</span><span id="pack-price"></span></div>
-      </div>
-      <p class="form-error" role="alert"></p>
-      <button class="btn orange full">Add pack to bag</button>
-      <p class="fine">Sample prices until launch.</p>
-    </form>
-  </div>
-</dialog>
-<dialog id="size-dialog" class="modal" aria-labelledby="size-title">
-  <button class="close" data-close aria-label="Close">&times;</button>
-  <div class="body">
-    <h2 id="size-title">Find your fit</h2>
-    <p class="muted">Illustrative size guide. Actual garment measurements are subject to supplier confirmation.</p>
-    <form id="size-form" novalidate>
-      <div class="field"><label>Product type<select name="type" id="size-type">
-        <option value="waist">Trunks / briefs (waist)</option>
-        <option value="chest">Vests (chest)</option>
-      </select></label></div>
-      <div class="field"><label><span id="size-label">Waist measurement (inches)</span><input name="measure" type="number" inputmode="decimal" min="20" max="65" step="0.5" placeholder="e.g. 32"></label></div>
-      <button class="btn primary full">Find size</button>
-    </form>
-    <p class="result" id="size-result" role="status"></p>
-  </div>
-</dialog>
-<dialog id="info-dialog" class="modal" aria-label="Checkout and information"><button class="close" data-close aria-label="Close">&times;</button><div class="body"></div></dialog>
-<dialog id="drawer" class="drawer" aria-labelledby="drawer-title"><div class="drawer-head"><h2 id="drawer-title">Your bag</h2><button class="close" data-close aria-label="Close">&times;</button></div><div class="body"></div></dialog>
-<dialog id="chat-dialog" class="chat" aria-label="Ask Fitwerz">
-  <div class="chat-head"><span class="mark"></span><div><b>Ask Fitwerz</b><small>Rule-based guide &middot; English / &#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</small></div><button class="close" data-close aria-label="Close">&times;</button></div>
-  <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
-  <div class="chat-chips">
-    <button data-chat="Help me find my size">Find my size</button>
-    <button data-chat="Best innerwear for Kerala summer">Kerala summer</button>
-    <button data-chat="Compare the fabrics">Compare fabrics</button>
-    <button data-chat="&#3374;&#3378;&#3375;&#3390;&#3379;&#3330; &#3384;&#3385;&#3390;&#3375;&#3330;">&#3374;&#3378;&#3375;&#3390;&#3379;&#3330;</button>
-  </div>
-  <form id="chat-form"><input id="chat-input" placeholder="Ask about fit or fabric" aria-label="Your question" required maxlength="300" autocomplete="off"><button aria-label="Send">&#8593;</button></form>
-</dialog>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
+<body id="top">
+</body></html>
