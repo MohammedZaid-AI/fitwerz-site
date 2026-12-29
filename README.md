@@ -20,7 +20,7 @@ The video must be exactly one full turn, starting at the front, with no extra st
 
 Frames added by hand must be named `frame-001.webp`, `frame-002.webp` and so on, at least 24 of them; run `node scripts/make-360.mjs --scan` afterwards. The page only loads folders listed in the manifest.
 
-The code is in `js/spin360.js` and `css/spin360.css`. If the page is rebuilt from a new client file, `index.html` needs their two tags again, and the script relies on the client's Try Fit element ids.
+The code is in `js/spin360.js` and `css/spin360.css`. The converter (`_client_ref/build.py`, kept outside git) puts their two tags back into `index.html`; if a new client file is converted any other way, add them by hand. The viewer relies on the client's Try Fit element ids.
 
 ## AI fit finder (Groq), not connected to the page
 `api/fit.js` still works, but nothing on the page calls it: the client's help popup has no text box and says it is "not a live agent".

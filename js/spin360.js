@@ -135,7 +135,7 @@ function halt() { cancelAnimationFrame(raf); raf = 0; }
 function touched() { halt(); if (view) view.hint.hidden = true; }
 
 function turn() {
-  if (calm.matches || document.hidden) { view.hint.hidden = false; return; }
+  if (calm.matches || document.hidden || document.querySelector('.overlay.open')) { view.hint.hidden = false; return; }
   let start = null;
   const tick = now => {
     start ??= now;
