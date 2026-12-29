@@ -10,6 +10,18 @@ The page is the client's `FITWERZ_Updated_Logo_Index.html`, converted mechanical
 - Products, prices, size ranges and all copy: `js/site.js` and `index.html`.
 - WhatsApp number, Instagram and YouTube links: `fwSocialConfig` at the top of `js/site.js` (all empty for now).
 
+## 360 view in Try Fit
+No product has frames yet, so Try Fit shows the client's four angles. A product gets the drag-to-spin view once it has a full set of frames.
+
+    node scripts/make-360.mjs <video> <product> <colour>
+    node scripts/make-360.mjs "C:/videos/trunk.mp4" FW-01 "Jet Black"
+
+The video must be exactly one full turn, starting at the front, with no extra start or end footage. The script needs ffmpeg, writes 36 frames to `assets/client/360/<product id>/<colour>/` (here `1/jet-black/`) and updates `assets/client/360/manifest.json`. Add `--reverse` if dragging turns the model the wrong way. Then commit the frames and the manifest.
+
+Frames added by hand must be named `frame-001.webp`, `frame-002.webp` and so on, at least 24 of them; run `node scripts/make-360.mjs --scan` afterwards. The page only loads folders listed in the manifest.
+
+The code is in `js/spin360.js` and `css/spin360.css`. If the page is rebuilt from a new client file, `index.html` needs their two tags again, and the script relies on the client's Try Fit element ids.
+
 ## AI fit finder (Groq), not connected to the page
 `api/fit.js` still works, but nothing on the page calls it: the client's help popup has no text box and says it is "not a live agent".
 The function reads its own catalogue from `js/data.js`, which still has the earlier product and fabric names. Update that before connecting it again.
