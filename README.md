@@ -22,6 +22,9 @@ Frames added by hand must be named `frame-001.webp`, `frame-002.webp` and so on,
 
 The code is in `js/spin360.js` and `css/spin360.css`. The converter (`_client_ref/build.py`, kept outside git) puts their two tags back into `index.html`; if a new client file is converted any other way, add them by hand. The viewer relies on the client's Try Fit element ids.
 
+## All angles
+Try Fit has an "All angles" button that shows the client's model photos side by side (`js/angles.js`, `css/angles.css`). It finds the photos by their `-front/-right/-back/-left.webp` names. Products with 360 frames show only the 360.
+
 ## AI fit finder (Groq), not connected to the page
 `api/fit.js` still works, but nothing on the page calls it: the client's help popup has no text box and says it is "not a live agent".
 The function reads its own catalogue from `js/data.js`, which still has the earlier product and fabric names. Update that before connecting it again.
